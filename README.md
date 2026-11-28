@@ -55,7 +55,7 @@ Every player gets **the same terrain, the same camp and the same scenery**, and 
 
 ## Quick start
 
-> You need your own copy of *Beasts & Bumpkins* (English Windows version, 1997). No game file is included here.
+> You need your own copy of *Beasts & Bumpkins* (Windows version, 1997). No game file is included here.
 
 > [!IMPORTANT]
 > The **[Beasts and Bumpkins modernization patch](https://github.com/Quiggle44/beasts-and-bumpkins-patch)** must be installed first. The multiplayer module is made for the patched `BEASTS.EXE` and does not work with the original 1997 executable. Install the patch and start the game once with it, then add the multiplayer tools.
