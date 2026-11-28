@@ -17,7 +17,7 @@ Un mode **escarmouche multijoueur** pour *Beasts & Bumpkins* (1997), avec un **�
 - **Atelier de cartes** dans le navigateur, avec les graphismes de votre propre jeu, et un générateur (11 types de terrain, 8 symétries, équipes côte à côte).
 - **Français et anglais** partout : les outils suivent la langue de Windows et un bouton permet de changer.
 
-Les fichiers du jeu ne sont **jamais modifiés** : tout se passe en mémoire, grâce à un `dsound.dll` placé à côté du jeu. Il faut votre propre exemplaire du jeu (version Windows anglaise de 1997) : aucun fichier du jeu n'est fourni.
+Les fichiers du jeu ne sont **jamais modifiés** : tout se passe en mémoire, grâce à un `dsound.dll` placé à côté du jeu. Il faut votre propre exemplaire du jeu (version Windows de 1997) : aucun fichier du jeu n'est fourni.
 
 > [!IMPORTANT]
 > Il faut d'abord installer le **[patch de modernisation de Beasts and Bumpkins](https://github.com/Quiggle44/beasts-and-bumpkins-patch)**. Le module multijoueur est fait pour le `BEASTS.EXE` patché et ne fonctionne pas avec l'exécutable d'origine de 1997. Installez le patch, lancez le jeu une fois avec lui, puis ajoutez les outils multijoueur.
