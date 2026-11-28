@@ -1,0 +1,184 @@
+﻿Beasts & Bumpkins - object numbers (in "Edit Map": key O, then the 3 digits)
+
+Example: O 0 0 2 places a peasant hut for the chosen player (key P).
+
+000  tree
+001  church
+002  peasant hut
+005  tree
+006  tree
+007  fire
+009  crate
+016  crate
+018  (unknown, no sprite)
+023  (unknown, no sprite)
+025  crate
+026  probe
+029  stone wall
+033  breeder
+034  gas
+036  spike trap
+037  mine
+038  gas mold
+039  street lamp
+040  skulls
+041  air strike
+042  cloud
+043  cloud
+044  earthquake
+047  well
+048  logs
+049  stump
+050  flagpost
+051  farm
+053  bakery
+054  brewery
+055  rock
+056  fire
+057  grave cross
+058  corpse
+060  chair
+061  oil
+062  glue
+063  crate
+064  crate
+066  town hall
+067  fire bomb
+068  shrapnel
+069  builders guild
+070  armed
+071  crossbow bolt
+072  target
+073  temple
+074  bridge
+075  tower
+076  footmans guild (barrack)
+077  mini flag
+078  wheat
+079  apple tree
+080  thumper
+081  tower
+082  snicket
+083  poison
+084  worm
+085  turf
+086  wizards guild
+087  corpse pile
+088  corpse pile
+089  corpse pile
+090  corpse pile
+091  bombman
+092  bushman
+093  flame trap
+094  apple tree
+095  chick
+096  baby cow
+097  wheat
+098  ownership flag
+099  corpse pile
+103  villager
+104  creature
+108  zombie
+110  cow
+111  chicken
+113  peasant hut (construction)
+114  rockpile
+115  woodpile
+116  hammer point
+117  bakery (construction)
+118  well (construction)
+119  farm (construction)
+122  stone wall
+123  builders guild (construction)
+124  brewery (construction)
+126  town hall (construction)
+127  church (construction)
+128  armed (2)
+129  fence
+130  fence
+131  apple tree
+132  spirit
+134  young tree
+135  castle
+136  cabin
+137  cabin (construction)
+138  execution block
+140  crate
+141  crate
+142  rock
+143  campfire
+144  crate
+145  archers guild
+146  archers guild (construction)
+147  shooting target
+148  mace
+149  generator
+150  tent
+151  tent
+152  knights guild (keep)
+153  knights guild (construction)
+154  prison
+155  prison (construction)
+156  acid bolt
+157  stables
+158  stables (construction)
+159  silver goblet
+160  potion
+161  gold
+162  pagan bulk
+163  pagan rock
+164  sword
+166  catapult
+169  gate
+170  gate (construction)
+171  crate
+172  gold goblet
+173  flag
+174  holy sword
+175  summon
+176  magic scroll
+177  helmet of strength
+178  ring of fire protection
+179  grave
+190  grave
+191  zombie tomb
+192  shield of the gods
+193  crucifix
+194  spike
+195  teleport
+196  fireball
+197  shadow
+198  magic key
+199  magic gate
+200  shovel
+201  rock
+202  smoke
+203  explosion
+204  smoulder
+205  rock
+206  crate
+207  footmans guild
+208  footmans guild (construction)
+209  ogre fire
+210  lever
+211  cloak of invisibility
+212  ring of absolute power
+213  trigger
+214  fountain of youth
+215  shrubbery
+216  chair
+217  dark altar
+218  weird tree
+219  graveyard fence
+220  special
+221  lookout post
+222  fire
+223  spell: see
+224  spell: fear
+225  lookout post (construction)
+226  hive
+227  spell: fast food
+228  ship
+229  rubble
+230  spell: lightning
+231  spell: cure plague

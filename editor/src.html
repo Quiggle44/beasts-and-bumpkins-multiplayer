@@ -1,0 +1,1425 @@
+<title>Map Workshop - Beasts &amp; Bumpkins</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Atelier de cartographe : un plan de travail sombre couleur tourbe, la carte au centre, outils à gauche, inspecteur à droite. Thème unique sombre, choisi exprès. */
+:root{
+  --bg:#14120e; --panel:#1d1a15; --panel2:#25211a; --line:#3a3328; --fg:#ece4cf; --muted:#a69b82;
+  --accent:#d9a441; --accent-ink:#1a1408; --danger:#d0614a; --ok:#7fb26a;
+  --p0:#e04a3a; --p1:#4a7fe0; --p2:#b25ae0; --p3:#4cc46a; --p4:#e8e2d2;
+  --f-display:"Alegreya SC", Georgia, serif; --f-body:"Alegreya Sans", "Segoe UI", system-ui, sans-serif; --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:15px/1.4 var(--f-body);overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:auto 1fr 300px;grid-template-areas:"top top top" "tools map side" "status status status"}
+header{grid-area:top;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font:700 20px/1 var(--f-display);letter-spacing:.02em;margin:0;white-space:nowrap}
+header h1 small{font:500 13px var(--f-body);color:var(--muted);letter-spacing:0;margin-left:6px}
+.spacer{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn:focus-visible,.tool:focus-visible,.chip:focus-visible,.tile:focus-visible,.objrow:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+nav.tools{grid-area:tools;display:flex;flex-direction:column;gap:4px;padding:8px 6px;background:var(--panel);border-right:1px solid var(--line)}
+.tool{width:46px;height:46px;border-radius:8px;border:1px solid transparent;background:transparent;cursor:pointer;display:grid;place-items:center;position:relative}
+.tool svg{width:24px;height:24px;stroke:var(--fg);fill:none;stroke-width:1.6}
+.tool:hover{background:var(--panel2)}
+.tool[aria-pressed="true"]{background:var(--panel2);border-color:var(--accent)}
+.tool[aria-pressed="true"] svg{stroke:var(--accent)}
+.tool kbd{position:absolute;right:3px;bottom:1px;font:500 9px var(--f-mono);color:var(--muted)}
+main.map{grid-area:map;position:relative;min-width:0;min-height:0;background:#0b0a08}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#mini{position:absolute;right:10px;bottom:10px;width:192px;height:96px;background:rgba(10,9,7,.8);border:1px solid var(--line);border-radius:4px;cursor:pointer;image-rendering:pixelated}
+aside.side{grid-area:side;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:10px 4px;cursor:pointer;color:var(--muted);font-weight:500}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.pane{padding:12px 14px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px}
+.pane h2{font:700 15px var(--f-display);letter-spacing:.04em;margin:0;color:var(--accent)}
+.pane h3{font:500 12px var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0}
+.field{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px}
+.field label{color:var(--muted)}
+.field input,.field select,select.full,input.full{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:5px 7px;min-width:0;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;font-size:13px}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.owners{display:flex;gap:4px}
+.owner{flex:1;border:2px solid transparent;border-radius:6px;padding:5px 0;cursor:pointer;background:var(--panel2);font-weight:700;font-size:13px}
+.owner[aria-pressed="true"]{border-color:var(--fg)}
+.owner .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:4px}
+.tile{background:#0b0a08;border:1px solid var(--line);border-radius:4px;padding:2px;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.tile canvas{width:46px;height:27px;image-rendering:auto}
+.tile span{font:400 10px var(--f-mono);color:var(--muted)}
+.tile[aria-pressed="true"]{border-color:var(--accent);background:var(--panel2)}
+.objlist{display:flex;flex-direction:column;gap:2px;max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px}
+.objrow{display:flex;justify-content:space-between;gap:6px;background:none;border:0;text-align:left;padding:4px 6px;border-radius:4px;cursor:pointer}
+.objrow:hover{background:var(--panel2)}
+.objrow[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.objrow small{font:400 11px var(--f-mono);opacity:.7}
+.note{color:var(--muted);font-size:13px;margin:0}
+.warn{color:var(--accent);font-size:13px;margin:0}
+.players{display:flex;flex-direction:column;gap:8px}
+.prow{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.prow input[type=number]{width:84px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:3px 5px;font-family:var(--f-mono)}
+.prow .stat{font:400 12px var(--f-mono);color:var(--muted)}
+footer{grid-area:status;display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding-block:4px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--panel);border-top:1px solid var(--line);font:400 12px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums;min-height:26px}
+footer b{color:var(--fg);font-weight:500}
+#toast{position:fixed;left:50%;bottom:calc(40px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);border-radius:8px;padding:8px 14px;z-index:20;max-width:min(560px,90vw)}
+/* écran de chargement */
+.loader{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:radial-gradient(ellipse at 50% 30%,#22301b 0%,#0b0a08 70%)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:620px;width:100%;padding:24px;display:flex;flex-direction:column;gap:16px}
+.card h2{font:700 26px/1.1 var(--f-display);margin:0;text-wrap:balance}
+.card p{margin:0;color:var(--muted);max-width:62ch}
+.need{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.need li{display:grid;grid-template-columns:22px 150px 1fr;gap:8px;align-items:baseline;padding:6px 8px;border-radius:6px;background:var(--panel2)}
+.need code{font:500 13px var(--f-mono);color:var(--fg)}
+.need .st{font-weight:700;color:var(--muted)}
+.need li.ok .st{color:var(--ok)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted)}
+.drop.over{border-color:var(--accent);color:var(--fg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:30;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.modal .card{max-width:460px}
+.modal .card.wide{max-width:620px}
+.modal .card.gen{max-width:980px;max-height:calc(100vh - 32px);overflow:auto}
+.genbody{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+#genForm{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+#genForm fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+#genForm legend{font:500 12px var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:0 4px}
+#genForm label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+#genForm label.chk{justify-content:flex-start}
+#genForm input:not([type=checkbox]),#genForm select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:3px 5px;font:inherit;font-size:13px;max-width:170px}
+#genForm input[type=number]{width:72px;font-family:var(--f-mono)}
+.genprev{position:sticky;top:0;display:flex;flex-direction:column;gap:8px}
+#genCanvas{width:288px;height:288px;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#222}
+@media (max-width:860px){.genbody{grid-template-columns:1fr}.genprev{position:static}}
+.issues{display:flex;flex-direction:column;gap:6px;max-height:min(55vh,460px);overflow:auto;margin:0;padding:0;list-style:none}
+.issue{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:8px 10px;font-size:13px}
+.issue.err{border-left-color:var(--danger)}
+.issue span{flex:1;min-width:0}
+.issue small{display:block;color:var(--muted)}
+.chk-ok{color:var(--ok);margin:0;font-size:13px}
+.chk-bad{color:var(--danger);margin:0;font-size:13px}
+@media (max-width:860px){
+  .app{grid-template-columns:auto 1fr;grid-template-rows:auto minmax(320px,1fr) auto auto;grid-template-areas:"top top" "tools map" "side side" "status status";overflow:auto}
+  body{overflow:auto}
+  aside.side{max-height:45vh;border-left:0;border-top:1px solid var(--line)}
+  #mini{width:128px;height:64px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="app">
+  <header>
+    <h1>Atelier de cartes<small>Beasts &amp; Bumpkins</small></h1>
+    <span class="note" id="mapLabel">Aucune carte ouverte</span>
+    <span class="spacer"></span>
+    <button class="btn" id="bLang">English</button>
+    <button class="btn" id="bNew" disabled>Nouvelle carte</button>
+    <button class="btn" id="bGen" disabled title="Créer une carte symétrique selon vos réglages">Générer…</button>
+    <button class="btn" id="bOpen" disabled>Ouvrir…</button>
+    <button class="btn" id="bUndo" disabled title="Ctrl+Z">Annuler</button>
+    <button class="btn" id="bCheck" disabled title="Chercher les problèmes de placement">Vérifier</button>
+    <button class="btn primary" id="bSave" disabled>Enregistrer…</button>
+  </header>
+
+  <nav class="tools" aria-label="Outils">
+    <button class="tool" data-tool="select" aria-pressed="true" title="Sélection (V)"><svg viewBox="0 0 24 24"><path d="M5 3l13 8-6 1.5L9 19z"/></svg><kbd>V</kbd></button>
+    <button class="tool" data-tool="terrain" aria-pressed="false" title="Peindre le terrain (T)"><svg viewBox="0 0 24 24"><path d="M4 20c3 0 4-2 4-4l9-9 2 2-9 9c-2 0-4 1-4 4"/><path d="M14 6l4 4"/></svg><kbd>T</kbd></button>
+    <button class="tool" data-tool="pick" aria-pressed="false" title="Pipette : prendre un terrain (I)"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-3 3-6-6z"/><path d="M12 8l-7 7v4h4l7-7"/></svg><kbd>I</kbd></button>
+    <button class="tool" data-tool="road" aria-pressed="false" title="Routes (R)"><svg viewBox="0 0 24 24"><path d="M8 3L4 21M16 3l4 18M12 4v3M12 10v4M12 17v3"/></svg><kbd>R</kbd></button>
+    <button class="tool" data-tool="object" aria-pressed="false" title="Placer un objet (O)"><svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v9H4z"/><path d="M10 20v-5h4v5"/></svg><kbd>O</kbd></button>
+    <button class="tool" data-tool="kit" aria-pressed="false" title="Point de départ d'un joueur (K)"><svg viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h11l-3 4 3 4H6"/></svg><kbd>K</kbd></button>
+    <button class="tool" data-tool="erase" aria-pressed="false" title="Gomme à objets (E)"><svg viewBox="0 0 24 24"><path d="M4 16l9-9 6 6-6 6H8z"/><path d="M9 12l5 5M4 20h16"/></svg><kbd>E</kbd></button>
+  </nav>
+
+  <main class="map">
+    <canvas id="view"></canvas>
+    <canvas id="mini" width="384" height="192" title="Mini-carte : cliquez pour vous déplacer" hidden></canvas>
+    <div class="loader" id="loader">
+      <div class="card">
+        <h2>Ouvrez les fichiers de votre jeu</h2>
+        <p>L'atelier dessine les cartes avec les graphismes de votre propre installation. Rien n'est envoyé : les fichiers sont lus dans ce navigateur.</p>
+        <ul class="need" id="need">
+          <li data-k="video"><span class="st">○</span><code>VIDEO.BOX</code><span>graphismes : tuiles, bâtiments, unités</span></li>
+          <li data-k="exe"><span class="st">○</span><code>BEASTS.EXE</code><span>palettes des quatre saisons</span></li>
+          <li data-k="missions"><span class="st">○</span><code>MISSIONS.BOX</code><span>modèles d'objets et missions de la campagne</span></li>
+        </ul>
+        <div class="drop" id="drop">Glissez les trois fichiers ici, ou
+          <label class="btn" for="fileIn" style="display:inline-block;margin-left:6px">choisissez-les…</label>
+          <input id="fileIn" type="file" multiple hidden>
+        </div>
+        <p class="note">Ils se trouvent dans le dossier d'installation du jeu.</p>
+        <p class="warn" id="loadErr" hidden></p>
+      </div>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="tool" id="tabTool">Outil</button>
+      <button role="tab" aria-selected="false" data-tab="map" id="tabMap">Carte</button>
+      <button role="tab" aria-selected="false" data-tab="players" id="tabPlayers">Joueurs</button>
+    </div>
+    <div class="pane" id="paneTool"></div>
+    <div class="pane" id="paneMap" hidden></div>
+    <div class="pane" id="panePlayers" hidden></div>
+  </aside>
+
+  <footer id="status"><span>Case <b id="sCell">—</b></span><span>Terrain <b id="sTile">—</b></span><span>Objets <b id="sObj">—</b></span><span>Zoom <b id="sZoom">—</b></span><span id="sHint">Clic droit ou molette appuyée : déplacer la vue · molette : zoom</span></footer>
+</div>
+<div id="toast" hidden></div>
+<div class="modal" id="genModal" hidden>
+  <div class="card gen">
+    <h2>Générer une carte</h2>
+    <p class="note">Carte symétrique : chaque joueur a le même terrain et le même camp, et tous les villages sont reliés à pied.</p>
+    <div class="genbody"><form id="genForm" onsubmit="return false"></form>
+      <div class="genprev"><canvas id="genCanvas" width="192" height="192" aria-label="Aperçu de la carte"></canvas><p id="genInfo" class="note"></p>
+        <p class="note">Bleu : eau · vert foncé : forêt · gris : rochers · vert clair : prairie · orange : terre · beige : sable · cadres : camps · points : arbres (jaune), pommiers (orange), ruches (jaune pâle), champignons (rose), cimetières (violet), pièges (orange vif), trésors (or), créatures (rouge), pierres païennes (blanc).</p></div></div>
+    <div class="row"><span class="spacer"></span><button class="btn" id="bGenClose">Fermer</button><button class="btn primary" id="bGenGo">Créer la carte</button></div>
+  </div>
+</div>
+<div class="modal" id="saveModal" hidden>
+  <div class="card">
+    <h2>Enregistrer la carte</h2>
+    <div id="saveChecks"></div>
+    <div class="field"><label for="saveName">Fichier</label><input id="saveName" value="carte.MIS"></div>
+    <div class="row" id="dirRow"><button class="btn primary" id="bSaveDir" title="Enregistre la carte et sa fiche (joueurs, symétrie, terrain) dans le dossier cartes : les lanceurs la proposent aussitôt">Enregistrer dans le dossier « cartes » du jeu</button><button class="btn" id="bSaveDirOther" title="Choisir un autre dossier">Autre dossier…</button></div>
+    <p class="note" id="dirNote">La première fois, choisissez le dossier <code style="font-family:var(--f-mono)">cartes</code> du jeu (ou le dossier du jeu lui-même) : il est mémorisé. « Partie multijoueur » et « Jouer une carte » présélectionnent ensuite la dernière carte enregistrée, avec son aperçu.</p>
+    <div class="row"><button class="btn" id="bSaveMis">Télécharger le .MIS</button></div>
+    <p class="note">Ou téléchargez le .MIS et rangez-le vous-même dans le dossier <code style="font-family:var(--f-mono)">cartes</code> du jeu. Les missions de la campagne ne sont jamais modifiées.</p>
+    <h3 style="font:500 12px var(--f-body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:6px 0 0">Ou en partie sauvegardée</h3>
+    <p class="note">Le jeu charge une carte comme une sauvegarde : déposez le fichier dans le dossier du jeu, puis menu « Charger une partie ». La description affichée est le nom de la carte. Attention : ce fichier remplace la sauvegarde de cet emplacement.</p>
+    <div class="field"><label for="slotSel">Emplacement</label><select id="slotSel"></select></div>
+    <div class="row"><button class="btn" id="bSaveSav">Télécharger la sauvegarde</button><span class="spacer"></span><button class="btn" id="bSaveClose">Fermer</button></div>
+    <p class="note" id="saveHow"></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- langue (anglais / français)
+// Choix mémorisé dans le navigateur ; sinon la langue du navigateur (français -> français, autre -> anglais).
+const EN=(()=>{try{const l=localStorage.getItem('bb_lang');if(l==='en'||l==='fr')return l==='en'}catch(e){}return !/^fr/i.test(navigator.language||'')})();
+const I18N_HTML={"Atelier de cartes":"Map Workshop","Aucune carte ouverte":"No map open","Nouvelle carte":"New map","Générer…":"Generate…","Ouvrir…":"Open…","Annuler":"Undo","Vérifier":"Check","Enregistrer…":"Save…","Ouvrez les fichiers de votre jeu":"Open your game files","L'atelier dessine les cartes avec les graphismes de votre propre installation. Rien n'est envoyé : les fichiers sont lus dans ce navigateur.":"The Workshop draws maps with the graphics of your own installation. Nothing is uploaded: the files are read inside this browser.","graphismes : tuiles, bâtiments, unités":"graphics: tiles, buildings, units","palettes des quatre saisons":"palettes of the four seasons","modèles d'objets et missions de la campagne":"object templates and campaign missions","Glissez les trois fichiers ici, ou":"Drop the three files here, or","choisissez-les…":"choose them…","Ils se trouvent dans le dossier d'installation du jeu.":"They are in the game's installation folder.","Carte":"Map","Joueurs":"Players","Case":"Tile","Terrain":"Terrain","Objets":"Objects","Clic droit ou molette appuyée : déplacer la vue · molette : zoom":"Right click or wheel button: pan the view · wheel: zoom","Générer une carte":"Generate a map","Carte symétrique : chaque joueur a le même terrain et le même camp, et tous les villages sont reliés à pied.":"Symmetric map: every player has the same terrain and the same camp, and all villages are connected on foot.","Bleu : eau · vert foncé : forêt · gris : rochers · vert clair : prairie · orange : terre · beige : sable · cadres : camps · points : arbres (jaune), pommiers (orange), ruches (jaune pâle), champignons (rose), cimetières (violet), pièges (orange vif), trésors (or), créatures (rouge), pierres païennes (blanc).":"Blue: water · dark green: forest · grey: rocks · light green: meadow · orange: dirt · beige: sand · frames: camps · dots: trees (yellow), apple trees (orange), beehives (pale yellow), mushrooms (pink), graveyards (purple), traps (bright orange), treasures (gold), creatures (red), pagan stones (white).","Fermer":"Close","Créer la carte":"Create the map","Enregistrer la carte":"Save the map","Enregistrer dans le dossier « cartes » du jeu":"Save into the game's maps folder","La première fois, choisissez le dossier":"The first time, choose the","cartes":"maps","du jeu (ou le dossier du jeu lui-même) : il est mémorisé. « Partie multijoueur » et « Jouer une carte » présélectionnent ensuite la dernière carte enregistrée, avec son aperçu.":"folder of the game (or the game folder itself): it is remembered. “Multiplayer Game” and “Play a Map” then preselect the last saved map, with its preview.","Télécharger le .MIS":"Download the .MIS","Ou téléchargez le .MIS et rangez-le vous-même dans le dossier":"Or download the .MIS and put it yourself in the","du jeu. Les missions de la campagne ne sont jamais modifiées.":"folder of the game. The campaign missions are never modified.","Ou en partie sauvegardée":"Or as a saved game","Le jeu charge une carte comme une sauvegarde : déposez le fichier dans le dossier du jeu, puis menu « Charger une partie ». La description affichée est le nom de la carte. Attention : ce fichier remplace la sauvegarde de cet emplacement.":"The game loads a map like a saved game: put the file in the game folder, then use the “Load game” menu. The description shown is the map name. Warning: this file replaces the saved game in that slot.","Télécharger la sauvegarde":"Download the saved game","Créer une carte symétrique selon vos réglages":"Create a symmetric map from your settings","Chercher les problèmes de placement":"Look for placement problems","Sélection (V)":"Selection (V)","Peindre le terrain (T)":"Paint terrain (T)","Pipette : prendre un terrain (I)":"Eyedropper: pick a terrain (I)","Placer un objet (O)":"Place an object (O)","Point de départ d'un joueur (K)":"Player starting point (K)","Gomme à objets (E)":"Object eraser (E)","Mini-carte : cliquez pour vous déplacer":"Minimap: click to move","Aperçu de la carte":"Map preview","Enregistre la carte et sa fiche (joueurs, symétrie, terrain) dans le dossier cartes : les lanceurs la proposent aussitôt":"Saves the map and its info sheet (players, symmetry, terrain) into the maps folder: the launchers offer it right away","Choisir un autre dossier":"Choose another folder","Outil":"Tool","Fichier":"File","Autre dossier…":"Other folder…","Emplacement":"Slot","Outils":"Tools","Routes (R)":"Roads (R)","Annuler (Ctrl+Z)":"Undo (Ctrl+Z)"};
+const I18N_GROUPS={"Herbe":"Grass","Eau":"Water","Sable":"Sand","Roche et terre":"Rock and dirt","Champs":"Fields","Forêts et rochers":"Forests and rocks","Bâtiments":"Buildings","Unités et animaux":"Units and animals","Nature":"Nature","Cimetière":"Graveyard","Décor":"Scenery","Objets et pièges":"Items and traps"};
+const GL=g=>EN?(I18N_GROUPS[g]||g):g;
+(function i18nStatic(){document.documentElement.lang=EN?'en':'fr';document.title=EN?'Map Workshop - Beasts & Bumpkins':'Atelier de cartes - Beasts & Bumpkins';
+  const lb=document.getElementById('bLang');if(lb){lb.textContent=EN?'Français':'English';lb.title=EN?'Afficher l\'Atelier en français':'Show the Workshop in English'}
+  if(!EN)return;
+  const tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
+  for(const n of nodes){const t=n.nodeValue.trim();if(t&&I18N_HTML[t]!==undefined)n.nodeValue=n.nodeValue.replace(t,I18N_HTML[t])}
+  for(const e of document.querySelectorAll('[title],[placeholder],[aria-label]'))for(const at of ['title','placeholder','aria-label']){const v=e.getAttribute(at);if(v&&I18N_HTML[v]!==undefined)e.setAttribute(at,I18N_HTML[v])}
+})();
+
+const DATA = __DATA__;
+const TYPES = DATA.types, FOOT = DATA.foot;
+// unités : un villageois (103) ou une créature (104) + un métier/espèce (octet 0xF4) = une entrée de la palette
+const UNITS=DATA.units||[],UNIT_BY={};for(const u of UNITS){UNIT_BY[u.t*100+u.c]=u;TYPES[u.k]={n:u.n,s:u.s,unit:1}}
+if(TYPES[108])TYPES[108]={...TYPES[108],n:(EN?"zombie (object 108)":'zombie (objet 108)')};
+const vt=o=>{const t=o.d[0xd4];if(t===103||t===104){const u=UNIT_BY[t*100+o.d[0xf4]];if(u)return u.k}return t};
+const PLAYER_NAMES=[(EN?"Player 1":'Joueur 1'),(EN?"Player 2":'Joueur 2'),(EN?"Player 3":'Joueur 3'),(EN?"Player 4":'Joueur 4'),(EN?"Neutral":'Neutre')];
+const PCOL=['#e04a3a','#4a7fe0','#b25ae0','#4cc46a','#e8e2d2'];
+const SEASONS={SPRING:(EN?"Spring":'Printemps'),SUMMER:(EN?"Summer":'Été'),AUTUMN:(EN?"Autumn":'Automne'),WINTER:(EN?"Winter":'Hiver')};
+const OBJ=0x13a, CELL=12, N=192;
+
+// ---------------------------------------------------------------- binaire
+const u16=(b,o)=>b[o]|(b[o+1]<<8), i16=(b,o)=>{const v=u16(b,o);return v>32767?v-65536:v};
+const u32=(b,o)=>(b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0;
+const i32=(b,o)=>b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24);
+const w16=(b,o,v)=>{b[o]=v&255;b[o+1]=(v>>8)&255};
+const w32=(b,o,v)=>{b[o]=v&255;b[o+1]=(v>>>8)&255;b[o+2]=(v>>>16)&255;b[o+3]=(v>>>24)&255};
+const cstr=(b,o,n)=>{let s='';for(let i=0;i<n&&b[o+i];i++)s+=String.fromCharCode(b[o+i]);return s};
+class Reader{constructor(b){this.b=b;this.o=0}
+  raw(n){if(this.o+n>this.b.length)throw new Error((EN?"unexpected end of file":'fin de fichier inattendue'));const v=this.b.slice(this.o,this.o+n);this.o+=n;return v}
+  u8(){return this.raw(1)[0]} u16(){const v=u16(this.b,this.o);this.o+=2;return v} u32(){const v=u32(this.b,this.o);this.o+=4;return v}
+  comp(n){const L=this.u32();const blob=this.raw(L);return rleDec(blob,n)}}
+class Writer{constructor(){this.buf=new Uint8Array(1<<20);this.n=0}
+  need(k){if(this.n+k>this.buf.length){let s=this.buf.length*2;while(s<this.n+k)s*=2;const nb=new Uint8Array(s);nb.set(this.buf.subarray(0,this.n));this.buf=nb}}
+  raw(a){this.need(a.length);this.buf.set(a,this.n);this.n+=a.length}
+  u8(v){this.need(1);this.buf[this.n++]=v} u16(v){this.need(2);w16(this.buf,this.n,v);this.n+=2} u32(v){this.need(4);w32(this.buf,this.n,v);this.n+=4}
+  comp(d){const e=rleEnc(d);this.u32(e.length);this.raw(e)} done(){return this.buf.slice(0,this.n)}}
+function rleDec(b,n){const out=new Uint8Array(n);let o=0,i=0;while(o<n&&i<b.length){const c=b[i++];if(c)out[o++]=c;else{o+=b[i++];}}return out}
+function rleEnc(d){const out=new Uint8Array(d.length*2+4);let k=0,i=0;const n=d.length;
+  while(i<n){if(d[i]){out[k++]=d[i++]}else{let j=i;while(j<n&&d[j]===0&&j-i<255)j++;out[k++]=0;out[k++]=j-i;i=j}}return out.slice(0,k)}
+
+// ---------------------------------------------------------------- .BOX
+function readBox(u8){if(!(u8[0]===66&&u8[1]===79&&u8[2]===88))throw new Error((EN?"this is not a .BOX archive":"ce n'est pas une archive .BOX"));
+  const entries=[];let o=8;while(o<u8.length){const size=u32(u8,o+0x210);entries.push({name:cstr(u8,o,256),raw:u8.slice(o,o+0x214),data:u8.subarray(o+0x214,o+0x214+size)});o+=0x214+size}
+  return {hdr:u8.slice(0,8),entries}}
+function writeBox(box){const w=new Writer();w.raw(box.hdr);for(const e of box.entries){const r=e.raw.slice();w32(r,0x210,e.data.length);w.raw(r);w.raw(e.data)}return w.done()}
+
+// ---------------------------------------------------------------- palettes (ressources de l'exe)
+function exePalettes(b){const pe=u32(b,0x3c);const ns=u16(b,pe+6),opt=u16(b,pe+20);let RVA=0,RAW=0;
+  for(let i=0;i<ns;i++){const o=pe+24+opt+40*i;if(cstr(b,o,8)==='.rsrc'){RVA=u32(b,o+12);RAW=u32(b,o+20)}}
+  if(!RAW)throw new Error((EN?"resources not found in this executable":'ressources introuvables dans cet exécutable'));
+  const pals={};
+  const name=o=>{const n=u16(b,RAW+o);let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(u16(b,RAW+o+2+2*i));return s};
+  const walk=(off,path)=>{const nn=u16(b,RAW+off+12),ni=u16(b,RAW+off+14);
+    for(let i=0;i<nn+ni;i++){const idv=u32(b,RAW+off+16+8*i),ptr=u32(b,RAW+off+20+8*i);
+      const key=idv>=0x80000000?name(idv&0x7fffffff):idv;
+      if(ptr>=0x80000000)walk(ptr&0x7fffffff,path.concat([key]));
+      else if(path[0]===2&&typeof path[1]==='string'){const rva=u32(b,RAW+ptr);const d=RAW+rva-RVA;const hs=u32(b,d);const bpp=u16(b,d+14);
+        if(bpp===8){const nc=u32(b,d+32)||256;const p=new Uint8Array(768);for(let k=0;k<nc;k++){p[k*3]=b[d+hs+4*k+2];p[k*3+1]=b[d+hs+4*k+1];p[k*3+2]=b[d+hs+4*k]}pals[path[1]]=p}}}};
+  walk(0,[]);if(!pals.SUMMER)throw new Error((EN?"season palettes not found":'palettes de saison introuvables'));return pals}
+
+// ---------------------------------------------------------------- sprites .MFB
+function readMFB(b){if(!(b[0]===77&&b[1]===70&&b[2]===66))throw new Error((EN?"invalid MFB":'MFB invalide'));
+  const m={w:u16(b,6),h:u16(b,8),ox:i16(b,10),oy:i16(b,12),flags:u16(b,14),count:u16(b,16),raws:[]};let o=18;
+  for(let i=0;i<m.count;i++){if(m.flags&2){const n=u32(b,o);m.raws.push(b.subarray(o+4,o+4+n));o+=4+n}else{m.raws.push(b.subarray(o,o+m.w*m.h));o+=m.w*m.h}}
+  m.esc=(m.flags&2)?(m.raws.find(r=>r.length)||[0])[0]:null;return m}
+function mfbCanvas(m,i,pal){const W=m.w,H=m.h,img=new ImageData(W,H),d=img.data,r=m.raws[i];
+  if(m.esc!==null){let p=0,k=0;while(k<r.length&&p<W*H){const c=r[k++];if(c===m.esc){p+=r[k++]}else{d[p*4]=pal[c*3];d[p*4+1]=pal[c*3+1];d[p*4+2]=pal[c*3+2];d[p*4+3]=255;p++}}}
+  else{const t=(m.ox||m.oy)?r[0]:0;for(let p=0;p<W*H;p++){const c=r[p];if(c!==t){d[p*4]=pal[c*3];d[p*4+1]=pal[c*3+1];d[p*4+2]=pal[c*3+2];d[p*4+3]=255}}}
+  const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(img,0,0);return c}
+
+// ---------------------------------------------------------------- .MIS
+function verNum(magic){const m=/MAPV(\d+)\.(\d+)/.exec(magic);return m?(+m[1])*100+(+m[2]):0}
+function loadMIS(u8){const r=new Reader(u8),m={};
+  m.magic=r.raw(8);m.ver=verNum(cstr(m.magic,0,8));if(m.ver<119)throw new Error((EN?"map version too old (":'version de carte trop ancienne (')+cstr(m.magic,0,8)+')');
+  m.nameRaw=r.raw(64);m.w=r.u8();m.h=r.u8();if(m.w!==N||m.h!==N)throw new Error((EN?"unexpected map size":'taille de carte inattendue'));
+  m.cells=new Uint8Array(N*N*CELL);for(let y=0;y<N;y++)m.cells.set(r.comp(N*CELL),y*N*CELL);
+  m.head=r.u32();m.base=r.u32();const n=r.u32();m.objs=new Array(n).fill(null);
+  for(let i=0;i<n;i++){if(!r.u8())continue;const o={d:r.comp(OBJ)};
+    if(u32(o.d,0xec))o.extra=r.raw(o.d[0xf0]);if(o.d[0xd4]===0x62)o.buf20=r.raw(32);if(u32(o.d,0x38))o.buf2=r.raw(2);m.objs[i]=o}
+  let k=r.u32();m.list=[];for(let i=0;i<k;i++)m.list.push(r.u32());
+  m.players=[];for(let p=0;p<5;p++)m.players.push(r.raw(0xd00));
+  k=r.u32();m.msgs=[];for(let i=0;i<k;i++)m.msgs.push(r.raw(0x408));
+  m.globals=r.raw(48);m.scripts=[];
+  for(let p=0;p<5;p++){const blocks=[];for(let b=0;b<32;b++){const ne=r.u32(),acts=[];for(let j=0;j<ne;j++){const hdr=r.raw(14),L=r.u16();acts.push({hdr,body:r.raw(L)})}
+      const cursor=m.ver>=121?r.u32():null;const nc=r.u32(),conds=[];for(let j=0;j<nc;j++)conds.push(r.raw(24));const tail=m.ver>=122?r.u32():null;blocks.push({acts,cursor,conds,tail})}
+    m.scripts.push({blocks,flag:r.u8()})}
+  m.tail=r.raw(5+(m.ver>=124?8:0));m.x2=r.raw(2);m.xcomp=r.comp(0xb54);m.x12=r.raw(12);m.end=r.o<u8.length?r.u8():null;
+  if(r.o!==u8.length)throw new Error((EN?"file longer than expected (":'fichier plus long que prévu (')+(u8.length-r.o)+(EN?" extra bytes)":' octets en trop)'));return m}
+function saveMIS(m){const w=new Writer();w.raw(m.magic);w.raw(m.nameRaw);w.u8(N);w.u8(N);
+  for(let y=0;y<N;y++)w.comp(m.cells.subarray(y*N*CELL,(y+1)*N*CELL));
+  w.u32(m.head);w.u32(m.base);w.u32(m.objs.length);
+  for(const o of m.objs){if(!o){w.u8(0);continue}w.u8(1);w.comp(o.d);if(u32(o.d,0xec))w.raw(o.extra);if(o.d[0xd4]===0x62)w.raw(o.buf20);if(u32(o.d,0x38))w.raw(o.buf2)}
+  w.u32(m.list.length);m.list.forEach(v=>w.u32(v));m.players.forEach(p=>w.raw(p));w.u32(m.msgs.length);m.msgs.forEach(x=>w.raw(x));w.raw(m.globals);
+  for(const pg of m.scripts){for(const b of pg.blocks){w.u32(b.acts.length);for(const a of b.acts){w.raw(a.hdr);w.u16(a.body.length);w.raw(a.body)}
+      if(m.ver>=121)w.u32(b.cursor||0);w.u32(b.conds.length);b.conds.forEach(c=>w.raw(c));if(m.ver>=122)w.u32(b.tail||0)}w.u8(pg.flag)}
+  w.raw(m.tail);w.raw(m.x2);w.comp(m.xcomp);w.raw(m.x12);if(m.end!==null)w.u8(m.end);return w.done()}
+const cloneObj=o=>o&&({d:o.d.slice(),extra:o.extra&&o.extra.slice(),buf20:o.buf20&&o.buf20.slice(),buf2:o.buf2&&o.buf2.slice()});
+function cloneMap(m){return {...m,magic:m.magic.slice(),nameRaw:m.nameRaw.slice(),cells:m.cells.slice(),objs:m.objs.map(cloneObj),list:[...m.list],players:m.players.map(p=>p.slice()),
+  msgs:m.msgs.map(x=>x.slice()),globals:m.globals.slice(),scripts:m.scripts.map(pg=>({flag:pg.flag,blocks:pg.blocks.map(b=>({acts:b.acts.map(a=>({hdr:a.hdr.slice(),body:a.body.slice()})),cursor:b.cursor,conds:b.conds.map(c=>c.slice()),tail:b.tail}))})),
+  tail:m.tail.slice(),x2:m.x2.slice(),xcomp:m.xcomp.slice(),x12:m.x12.slice()}}
+
+// objets : accès aux champs connus
+const OT=o=>o.d[0xd4], OX=o=>o.d[0xd8], OY=o=>o.d[0xd9], OW=o=>o.d[0xf7];
+function setPos(o,x,y){const d=o.d;w32(d,0x62,(x<<16)|0x8000);w32(d,0x66,(y<<16)|0x8000);w32(d,0x86,(((x<<16)|0x8000)+((y<<16)|0x8000))>>>0);  // +0x86 = profondeur (X+Y) : sans elle, le jeu ne dessine pas l'objet
+
+  for(const [a,b] of [[0xd6,0xd7],[0xd8,0xd9],[0xdb,0xdc],[0xdd,0xde],[0xdf,0xe0]]){d[a]=x;d[b]=y}}
+function setOwner(o,p){o.d[0xf7]=p;o.d[0xf8]=p}
+function freshFromTemplate(t){const o=cloneObj(t);for(let k=0x04;k<0x38;k++)o.d[k]=0;w32(o.d,0xec,0);o.d[0xf0]=0;delete o.extra;w32(o.d,0x5c,0);w32(o.d,0x58,0);
+  if(o.d[0xd4]===0x62&&!o.buf20)o.buf20=new Uint8Array(32);if(u32(o.d,0x38)&&!o.buf2)o.buf2=new Uint8Array(2);return o}
+
+// ---------------------------------------------------------------- état
+const S={autoRoad:(()=>{try{return localStorage.getItem('bb_autoroad')!=='0'}catch(e){return true}})(),grid:(()=>{try{return localStorage.getItem('bb_grid')!=='0'}catch(e){return true}})(),video:null,videoMap:null,pals:null,missions:null,missionMaps:[],templates:{},kit:null,skeleton:null,
+  map:null,fileName:'carte.MIS',season:'SUMMER',tool:'select',tile:0,tileRandom:true,road:1,objType:2,owner:0,brush:1,
+  sel:null,cam:{x:0,y:0,z:0.5},cache:new Map(),mfbCache:new Map(),cellObjs:new Map(),undo:[],dirty:false,victory:'keep',tileGroup:'Herbe',objGroup:'Bâtiments',objFilter:''};
+const OXW=(N-1)*38; // décalage horizontal du monde
+const tileTL=(x,y)=>[(x-y)*38+OXW,(x+y)*19];
+
+function mfbByName(name){if(!name)return null;const k=name.toLowerCase();if(S.mfbCache.has(k))return S.mfbCache.get(k);
+  const e=S.videoMap.get(k+'.mfb');let m=null;try{if(e)m=readMFB(e.data)}catch(err){m=null}S.mfbCache.set(k,m);return m}
+function sprite(name,frame){const key=name+'|'+frame+'|'+S.season;if(S.cache.has(key))return S.cache.get(key);
+  let res=null;const m=mfbByName(name==='TILES'?(S.season==='WINTER'?'winter':'maptile'):name);
+  if(m){let f=frame==='season'?(S.season==='WINTER'&&m.count>1?1:0):frame;if(f<m.count){res={c:mfbCanvas(m,f,S.pals[S.season]||S.pals.SUMMER),ox:(m.ox||m.oy)?m.ox:38,oy:(m.ox||m.oy)?m.oy:45,tile:!(m.ox||m.oy)}}}
+  S.cache.set(key,res);return res}
+// octet de terrain -> [fichier, image, superposé ?]  (règles du code de rendu 0x40C9C2)
+function tileSrc(v){if(v>=234&&v<=250)v-=119;
+  if(v===200)return['forest1','season',1];if(v===201)return['forest2','season',1];if(v===225)return['tester','season',1];if(v===226)return['tester2','season',1];
+  if(v>=227&&v<=231)return['rock0'+(v-225),0,1];if(v>=202&&v<=217)return['TILES',0,0];if(v>=98&&v<=113)return['rockrim',v-98,0];return['TILES',v,0]}
+
+// ---------------------------------------------------------------- chargement des fichiers
+const need={video:false,exe:false,missions:false};
+async function takeFiles(files){const err=document.getElementById('loadErr');err.hidden=true;
+  for(const f of files){const u8=new Uint8Array(await f.arrayBuffer());const n=f.name.toLowerCase();
+    try{
+      if(n.endsWith('.exe')){S.pals=exePalettes(u8);need.exe=true}
+      else if(u8[0]===66&&u8[1]===79&&u8[2]===88){const box=readBox(u8);const names=box.entries.map(e=>e.name.toLowerCase());
+        if(names.some(x=>x.endsWith('.mfb'))){S.video=box;S.videoMap=new Map(box.entries.map(e=>[e.name.toLowerCase(),e]));need.video=true}
+        else if(names.some(x=>x.endsWith('.mis'))){S.missions=box;need.missions=true}
+        else throw new Error(f.name+(EN?": this archive contains neither graphics nor missions":' : cette archive ne contient ni graphismes ni missions'))}
+      else if(n.endsWith('.mis')||n.endsWith('.sav')){if(S.map&&ready()){const mm=loadMIS(u8),fn=f.name;guard(()=>openMap(mm,fn))}else{S.pendingMis={u8,name:f.name}}}
+      else throw new Error(f.name+(EN?": file not recognized":' : fichier non reconnu'))
+    }catch(e){err.textContent=e.message;err.hidden=false}}
+  for(const li of document.querySelectorAll('#need li')){const ok=need[li.dataset.k];li.classList.toggle('ok',ok);li.querySelector('.st').textContent=ok?'✓':'○'}
+  if(ready()&&!S.booted)boot()}
+const ready=()=>need.video&&need.exe&&need.missions;
+
+function boot(){S.booted=true;
+  // missions de la campagne : modèles d'objets, kit de départ, squelette
+  for(const e of S.missions.entries){try{S.missionMaps.push({name:e.name,m:loadMIS(e.data)})}catch(err){console.warn(e.name,err)}}
+  const score=(mm,o)=>(mm.ver>=125?100:0)-[...Array(13)].reduce((s,_,i)=>s+(u32(o.d,0x0c+4*i)?1:0),0)*5-(o.extra?3:0);
+  for(const {m} of S.missionMaps)for(const o of m.objs){if(!o)continue;const t=OT(o),s=score(m,o);if(!S.templates[t]||s>S.templates[t].s)S.templates[t]={o,s}}
+  // types absents des missions : modèles créés par le jeu lui-même (extraits de BEASTS.EXE)
+  for(const[t,b]of Object.entries(DATA.tpl||{}))if(!S.templates[t]){const d=Uint8Array.from(atob(b),c=>c.charCodeAt(0));S.templates[t]={o:{d},s:-1e9,gen:true}}
+  // une entrée par métier/espèce : modèle de la campagne s'il existe, sinon celui que le jeu crée
+  const best={};for(const {m} of S.missionMaps)for(const o of m.objs){if(!o)continue;const t=OT(o);if(t!==103&&t!==104)continue;const u=UNIT_BY[t*100+o.d[0xf4]];if(!u)continue;const sc=score(m,o);if(!best[u.k]||sc>best[u.k].s)best[u.k]={o,s:sc}}
+  for(const u of UNITS)S.templates[u.k]=best[u.k]||{o:{d:Uint8Array.from(atob(u.tpl),c=>c.charCodeAt(0))},s:-1e9,gen:true};
+  const m1=S.missionMaps.find(x=>x.name.toUpperCase()==='M1.MIS');
+  if(m1){const flag=m1.m.objs.find(o=>o&&OT(o)===98&&OW(o)===0);
+    if(flag)S.kit=m1.m.objs.filter(o=>o&&OW(o)===0&&[98,143,144,103].includes(OT(o))).map(o=>({o,dx:OX(o)-OX(flag),dy:OY(o)-OY(flag)}))}
+  const sk=S.missionMaps.filter(x=>x.m.ver>=125).sort((a,b)=>a.m.objs.filter(Boolean).length-b.m.objs.filter(Boolean).length)[0]||S.missionMaps[0];S.skeleton=sk.m;
+  document.getElementById('loader').hidden=true;document.getElementById('mini').hidden=false;
+  for(const id of['bNew','bGen','bOpen','bSave','bUndo','bCheck'])document.getElementById(id).disabled=false;
+  const slot=document.getElementById('slotSel');slot.innerHTML=[...Array(10)].map((_,i)=>(EN?`<option value="${i}" ${i===9?'selected':''}>Slot ${i+1} (savegam${i}.sav)</option>`:`<option value="${i}" ${i===9?'selected':''}>Emplacement ${i+1} (savegam${i}.sav)</option>`)).join('');
+  if(S.pendingMis){openMap(loadMIS(S.pendingMis.u8),S.pendingMis.name);S.pendingMis=null}else newMap();
+  renderPanels();}
+
+// ---------------------------------------------------------------- cartes
+function newMap(){const m=cloneMap(S.skeleton);
+  for(let i=0;i<N*N;i++){const o=i*CELL;m.cells.fill(0,o,o+CELL);m.cells[o]=[0,1,2,3][(Math.random()*4)|0];m.cells[o+9]=0x40}
+  m.objs=new Array(5000).fill(null);m.msgs=[];m.list=[];
+  m.scripts=m.scripts.map(()=>({flag:0,blocks:[...Array(32)].map(()=>({acts:[],cursor:0,conds:[],tail:0}))}));
+  m.players.forEach((p,i)=>{w32(p,0x44,i===0?1:0);w32(p,0x4a,8000)});
+  m.globals.fill(0);m.tail[0]=5;m.tail[3]=30;m.tail[4]=1; // n° de mission 30 : pas de mission suivante après une victoire
+  setName(m,(EN?"New map":'Nouvelle carte'));S.victory='skirmish';openMap(m,'carte.MIS',true)}
+function setName(m,s){m.nameRaw.fill(0);for(let i=0;i<Math.min(63,s.length);i++)m.nameRaw[i]=s.charCodeAt(i)&255}
+function openMap(m,fname,isNew){S.gen=null;S.map=m;S.marks=null;S.markSel=null;S.fileName=fname.replace(/\.[^.]+$/,'')+'.MIS';S.undo=[];S.sel=null;S.dirty=false;if(!isNew)S.victory='keep';
+  rebuildIndex();centerOn(96,96,0.35);drawMini();renderPanels();updateLabel();draw();toast((isNew?(EN?"New map created":'Nouvelle carte créée'):(EN?"Map opened: ":'Carte ouverte : ')+cstr(m.nameRaw,0,64))+'.')}
+function updateLabel(){document.getElementById('mapLabel').textContent=S.map?(EN?`${cstr(S.map.nameRaw,0,64)||'Untitled'} · ${cstr(S.map.magic,0,8)} · ${S.map.objs.filter(Boolean).length} objects${S.dirty?' · modified':''}`:`${cstr(S.map.nameRaw,0,64)||'Sans nom'} · ${cstr(S.map.magic,0,8)} · ${S.map.objs.filter(Boolean).length} objets${S.dirty?' · modifiée':''}`):(EN?"No map open":'Aucune carte ouverte')}
+function rebuildIndex(){S.cellObjs.clear();S.map.objs.forEach((o,i)=>{if(o){const k=OY(o)*N+OX(o);if(!S.cellObjs.has(k))S.cellObjs.set(k,[]);S.cellObjs.get(k).push(i)}})}
+
+// ---------------------------------------------------------------- annulation
+let op=null;
+function begin(){op={cells:new Map(),objs:new Map()}}
+function touchCell(i){if(op&&!op.cells.has(i))op.cells.set(i,S.map.cells.slice(i*CELL,(i+1)*CELL))}
+function touchObj(s){if(op&&!op.objs.has(s))op.objs.set(s,cloneObj(S.map.objs[s]))}
+function commit(){if(op&&(op.cells.size||op.objs.size)){S.undo.push(op);if(S.undo.length>200)S.undo.shift();S.dirty=true;updateLabel();if(S.marks){S.marks=checkMap();if(!S.marks.length)S.marks=null}}op=null}
+function undo(){const u=S.undo.pop();if(!u){toast((EN?"Nothing to undo.":'Rien à annuler.'));return}
+  u.cells.forEach((v,i)=>S.map.cells.set(v,i*CELL));u.objs.forEach((v,s)=>S.map.objs[s]=v);rebuildIndex();S.sel=null;drawMini();renderPanels();draw();updateLabel()}
+
+// ---------------------------------------------------------------- édition
+const inMap=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
+function paintTile(cx,cy){const r=S.brush-1,grass=[0,1,2,3],water=[6,7];
+  for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if(!inMap(x,y))continue;const i=y*N+x;touchCell(i);let t=S.tile;
+    if(S.tileRandom&&grass.includes(t))t=grass[(Math.random()*4)|0];else if(S.tileRandom&&water.includes(t))t=water[(Math.random()*2)|0];
+    S.map.cells[i*CELL]=t;miniCell(x,y)}}
+function paintRoad(cx,cy){if(!inMap(cx,cy))return;const i=cy*N+cx;touchCell(i);S.map.cells[i*CELL+1]=S.road}
+// Marques posées par le jeu sous un bâtiment terminé (relevées dans les 30 missions) : [dx, dy, case bloquée, bits du u32 en +8].
+// 0x2 + 0x200000 = zone du bâtiment, 0x100000 = entrée (sans elle, un villageois envoyé dans le bâtiment l'ignore), 0x400 = seuil.
+const BPAT={"2":[[-2,0,1,2097154],[-1,0,1,2097154],[0,0,1,2097154],[-2,1,1,2097154],[-1,1,0,3145730],[0,1,1,2097154],[-2,2,1,2097154],[-1,2,0,2098178],[0,2,1,2097154]],"69":[[-1,-1,1,2097154],[0,-1,1,2097154],[1,-1,1,2097154],[-1,0,1,2097154],[0,0,0,3145730],[1,0,0,2098178],[-1,1,1,2097154],[0,1,1,2097154],[1,1,1,2097154]],"1":[[-2,-1,0,2097154],[-1,-1,0,2097154],[0,-1,0,2097154],[1,-1,0,2097154],[2,-1,0,2097154],[3,-1,0,2097154],[-2,0,1,2097154],[-1,0,1,2097154],[0,0,1,2097154],[1,0,1,2097154],[2,0,1,2097154],[3,0,0,2097154],[-2,1,1,2097154],[-1,1,0,3145730],[0,1,1,2097154],[1,1,1,2097154],[2,1,1,2097154],[3,1,0,2097154],[-2,2,1,2097154],[-1,2,0,2098178],[0,2,1,2097154],[1,2,1,2097154],[2,2,1,2097154],[3,2,0,2097154]],"207":[[-2,0,1,2097154],[-1,0,1,2097154],[0,0,1,2097154],[-2,1,1,2097154],[-1,1,0,3145730],[0,1,1,2097154],[-2,2,1,2097154],[-1,2,0,2098178],[0,2,1,2097154]],"47":[[-2,0,1,2097154],[-1,0,1,2097154],[0,0,1,2097154],[-2,1,1,2097154],[-1,1,0,3145730],[0,1,1,2097154],[-2,2,1,2097154],[-1,2,0,2098178],[0,2,1,2097154]],"51":[[-3,-1,0,2097154],[-2,-1,0,2097154],[-1,-1,0,2097154],[0,-1,0,2097154],[1,-1,0,2097154],[-3,0,0,2097154],[-2,0,1,2097154],[-1,0,1,2097154],[0,0,1,2097154],[1,0,0,2097154],[-3,1,0,2097154],[-2,1,1,2097154],[-1,1,0,2097154],[0,1,1,2097154],[1,1,0,2097154],[-3,2,0,2097154],[-2,2,1,2097154],[-1,2,0,3145730],[0,2,1,2097154],[1,2,0,2097154],[-3,3,0,2097154],[-2,3,0,2097154],[-1,3,0,2098178],[0,3,0,2097154],[1,3,0,2097154]],"53":[[-1,-1,1,2097154],[0,-1,1,2097154],[1,-1,1,2097154],[-1,0,1,2097154],[0,0,0,3145730],[1,0,0,2098178],[-1,1,1,2097154],[0,1,1,2097154],[1,1,1,2097154],[-1,2,1,2097154],[0,2,1,2097154],[1,2,1,2097154]],"145":[[-1,-1,1,2097154],[0,-1,1,2097154],[1,-1,1,2097154],[-1,0,1,2097154],[0,0,0,3145730],[1,0,1,2097154],[-1,1,1,2097154],[0,1,0,2098178],[1,1,1,2097154]],"152":[[-2,-1,1,2097154],[-1,-1,1,2097154],[0,-1,1,2097154],[1,-1,1,2097154],[2,-1,1,2097154],[-2,0,1,2097154],[-1,0,1,2097154],[0,0,0,3145730],[1,0,1,2097154],[2,0,1,2097154],[-2,1,1,2097154],[-1,1,1,2097154],[0,1,0,2098178],[1,1,1,2097154],[2,1,1,2097154],[-2,2,1,2097154],[-1,2,1,2097154],[1,2,1,2097154],[2,2,1,2097154]],"86":[[-2,0,1,2097154],[-1,0,1,2097154],[0,0,1,2097154],[-2,1,1,2097154],[-1,1,0,3145730],[0,1,1,2097154],[-2,2,1,2097154],[-1,2,0,2098178],[0,2,1,2097154]],"66":[[-3,-1,1,2097154],[-2,-1,0,2097154],[-1,-1,1,2097154],[0,-1,0,2097154],[1,-1,1,2097154],[3,-1,1,2097154],[-3,0,0,2097154],[-2,0,1,2097154],[-1,0,1,2097154],[0,0,1,2097154],[1,0,0,2097154],[-3,1,1,2097154],[-2,1,1,2097154],[-1,1,0,2097154],[0,1,1,2097154],[1,1,1,2097154],[3,1,1,2097154],[-3,2,0,2097154],[-2,2,1,2097154],[-1,2,0,3145730],[0,2,1,2097154],[1,2,0,2097154],[-3,3,1,2097154],[-2,3,0,2097154],[-1,3,0,2098178],[0,3,0,2097154],[1,3,1,2097154]]};
+// Octet +6 d'une case = nombre d'objets qui la bloquent (le jeu fait +1 à la pose, -1 au retrait).
+// mode : 1 = pose, 0 = retrait, 2 = réparation à l'enregistrement (au moins 1, sans compter deux fois).
+function bump(C,i,mode){const k=i*CELL+6,v=C[k];C[k]=mode===2?Math.max(v,1):mode?Math.min(255,v+1):Math.max(0,v-1)}
+function markBuilding(C,t,x,y,on,touch,mode){const p=BPAT[t];if(!p)return false;if(mode===undefined)mode=on?1:0;
+  for(const[dx,dy,b6,f]of p){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N)continue;const i=Y*N+X;if(touch)touch(i);
+    if(b6)bump(C,i,mode);let v=u32(C,i*CELL+8);v=on?(v|f):(v&~f);w32(C,i*CELL+8,v>>>0)}return true}
+function markCells(C,o,on,touch,mode){const t=OT(o),x=OX(o),y=OY(o);if(mode===undefined)mode=on?1:0;
+  if(markBuilding(C,t,x,y,on,touch,mode))return;
+  const f=t===226?[[0,0]]:FOOT[t];if(f)for(const[dx,dy]of f){const X=x+dx,Y=y+dy;if(!inMap(X,Y))continue;const i=Y*N+X;if(touch)touch(i);bump(C,i,mode)}}
+function cellMark(o,on){markCells(S.map.cells,o,on,touchCell)}
+// ---------------------------------------------------------------- route automatique
+// Entrée de chaque bâtiment (relevée dans les 30 missions : le chemin que le jeu trace devant la porte),
+// puis chemin le plus court jusqu'à la route existante. Les tronçons sont choisis selon les voisins,
+// comme dans la campagne (masque N=1, E=2, S=4, O=8 -> tronçon).
+const DOOR={1:[[-1,1],[-1,2],[-1,3]],2:[[-1,1],[-1,2],[-1,3]],47:[[-1,1],[-1,2],[-1,3]],51:[[-1,2],[-1,3],[-1,4]],53:[[0,0],[1,0],[2,0]],
+  66:[[-1,2],[-1,3],[-1,4]],69:[[0,0],[1,0],[2,0]],86:[[-1,1],[-1,2],[-1,3]],145:[[0,0],[0,1],[0,2]],152:[[0,0],[0,1],[0,2],[0,3]],207:[[-1,1],[-1,2],[-1,3]]};
+Object.assign(BPAT,DATA.bpat||{});Object.assign(DOOR,DATA.door||{});
+// Types absents des emprises relevées dans la campagne : marques posées par le jeu lui-même quand il crée l'objet
+// (fonction de pose 0x448680, relevées en exécutant le code du jeu). Drapeau, caisse, brasserie, prison, écuries…
+for(const[t,p]of Object.entries(DATA.gpat||{}))if(!BPAT[t])BPAT[t]=p;
+for(const[t,d]of Object.entries(DATA.gdoor||{}))if(!DOOR[t])DOOR[t]=d;
+const ROAD_BY_MASK=[2,2,1,5,2,2,6,9,1,4,1,8,3,7,10,11];
+const hasRoad=(x,y)=>inMap(x,y)&&S.map.cells[(y*N+x)*CELL+1]!==0;
+function retile(x,y){if(!hasRoad(x,y))return;const m=(hasRoad(x,y-1)?1:0)|(hasRoad(x+1,y)?2:0)|(hasRoad(x,y+1)?4:0)|(hasRoad(x-1,y)?8:0);
+  const i=y*N+x;touchCell(i);S.map.cells[i*CELL+1]=ROAD_BY_MASK[m]}
+function doorCells(t,x,y){const d=DOOR[t];return d?d.map(([dx,dy])=>[x+dx,y+dy]).filter(([a,b])=>inMap(a,b)):[]}
+function roadFree(x,y){if(!inMap(x,y))return false;const i=(y*N+x)*CELL,C=S.map.cells;return!C[i+6]&&!(C[i]>=6&&C[i]<=26)}
+function routeToRoad(start,own,maxLen){   // plus court chemin (4 voisins) de l'entrée vers une route qui n'en fait pas partie
+  const key=(x,y)=>y*N+x,prev=new Map(),q=[];for(const[x,y]of start){prev.set(key(x,y),-1);q.push([x,y,0])}
+  for(let h=0;h<q.length;h++){const[x,y,d]=q[h];if(d>=maxLen)continue;
+    for(const[dx,dy]of[[0,-1],[1,0],[0,1],[-1,0]]){const X=x+dx,Y=y+dy,k=key(X,Y);if(!inMap(X,Y)||prev.has(k))continue;
+      if(hasRoad(X,Y)&&!own.has(k)){const path=[];let c=key(x,y);while(c!==-1&&!own.has(c)){path.push([c%N,(c/N)|0]);c=prev.get(c)}return path}
+      if(!roadFree(X,Y))continue;prev.set(k,key(x,y));q.push([X,Y,d+1])}}
+  return null}
+function autoRoadFor(s){const o=S.map.objs[s];if(!o)return{ok:false};const t=OT(o),door=doorCells(t,OX(o),OY(o));if(!door.length)return{ok:false,none:true};
+  const own=new Set(door.map(([x,y])=>y*N+x)),changed=[];
+  for(const[x,y]of door){if(!hasRoad(x,y)){const i=y*N+x;touchCell(i);S.map.cells[i*CELL+1]=2;changed.push([x,y])}}
+  const path=routeToRoad([door[door.length-1]],own,40)||routeToRoad(door,own,40);
+  if(path)for(const[x,y]of path){if(!hasRoad(x,y)){const i=y*N+x;touchCell(i);S.map.cells[i*CELL+1]=2;changed.push([x,y])}}
+  const re=new Set();for(const[x,y]of changed)for(const[dx,dy]of[[0,0],[0,-1],[1,0],[0,1],[-1,0]])re.add((y+dy)*N+x+dx);
+  re.forEach(k=>retile(k%N,(k/N)|0));return{ok:!!path,len:path?path.length:0}}
+function freeSlot(){const a=S.map.objs;for(let i=1;i<a.length;i++)if(!a[i])return i;return -1}
+function addObject(t,x,y,owner,tpl){if(!inMap(x,y))return -1;const src=tpl||(S.templates[t]&&S.templates[t].o);if(!src)return -1;
+  const s=freeSlot();if(s<0){toast((EN?"The map is full (5000 objects).":'La carte est pleine (5000 objets).'));return -1}touchObj(s);
+  const o=freshFromTemplate(src);setPos(o,x,y);setOwner(o,owner);S.map.objs[s]=o;cellMark(o,true);
+  const k=y*N+x;if(!S.cellObjs.has(k))S.cellObjs.set(k,[]);S.cellObjs.get(k).push(s);return s}
+function removeObject(s){const o=S.map.objs[s];if(!o)return;touchObj(s);cellMark(o,false);S.map.objs[s]=null;
+  const k=OY(o)*N+OX(o),l=S.cellObjs.get(k);if(l)S.cellObjs.set(k,l.filter(v=>v!==s));
+  // pointeurs d'autres objets vers celui-ci -> 0
+  const p=(S.map.base+s*OBJ)>>>0;S.map.objs.forEach((q,j)=>{if(!q)return;for(let a=0x0c;a<0x38;a+=4)if(u32(q.d,a)===p){touchObj(j);w32(q.d,a,0)}});
+  if(S.sel===s)S.sel=null}
+// ---------------------------------------------------------------- vérification de la carte
+// Emprises relevées dans la campagne (FOOT). Ignorées : tas de cadavres et décors (emprises peu fiables),
+// drapeau et caisse (une seule case). Seuils calés pour que les 30 missions de la campagne passent.
+const CHK_SKIP=new Set([87,88,90,162,163,60,98,144]);
+const CHK_UNIT=new Set([98,143,144,103,104,110,111,96,95]);   // kit, villageois, créatures, animaux
+const isBuilding=t=>!CHK_SKIP.has(t)&&FOOT[t]&&FOOT[t].length>=2;
+const isBlocker=t=>!CHK_SKIP.has(t)&&FOOT[t]&&FOOT[t].length===1&&!CHK_UNIT.has(t);  // arbres, murs, clôtures…
+const isWaterTile=v=>v>=6&&v<=26;
+function checkMap(){const m=S.map,out=[];if(!m)return out;
+  const add=(lvl,x,y,msg,why)=>out.push({lvl,x,y,msg,why});
+  const bcell=new Map(),blk=new Map();  // case -> bâtiments ; case -> obstacles d'une case
+  m.objs.forEach((o,s)=>{if(!o)return;const t=OT(o),x=OX(o),y=OY(o);
+    if(isBuilding(t)){let edge=false,water=false,outside=false;
+      for(const[dx,dy]of FOOT[t]){const X=x+dx,Y=y+dy;if(!inMap(X,Y)){outside=true;continue}
+        if(X<2||Y<2||X>N-3||Y>N-3)edge=true;if(isWaterTile(m.cells[(Y*N+X)*CELL]))water=true;
+        const k=Y*N+X;if(!bcell.has(k))bcell.set(k,[]);bcell.get(k).push(s)}
+      const nm=Tn(t)+(OW(o)<4?' ('+PLAYER_NAMES[OW(o)]+')':'');
+      if(outside)add('err',x,y,nm+(EN?": extends beyond the map.":' : déborde de la carte.'),(EN?"Part of the building is outside the map.":'Une partie du bâtiment est hors de la carte.'));
+      else if(edge)add('warn',x,y,nm+(EN?": almost at the edge of the map.":' : presque au bord de la carte.'),(EN?"Villagers may not be able to walk around it.":'Les villageois risquent de ne pas pouvoir en faire le tour.'));
+      if(water)add('err',x,y,nm+(EN?": placed on water or a shore.":' : posé sur l\'eau ou un rivage.'),(EN?"Move it onto dry land.":'Déplacez-le sur la terre ferme.'))}
+    else if(isBlocker(t)){const k=y*N+x;if(!blk.has(k))blk.set(k,[]);blk.get(k).push(s)}});
+  // chevauchements
+  const seen=new Set();
+  bcell.forEach((l,k)=>{const x=k%N,y=(k/N)|0;
+    for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=Math.min(l[i],l[j]),b=Math.max(l[i],l[j]),key=a+','+b;if(seen.has(key))continue;seen.add(key);
+      add('err',x,y,Tn(OT(m.objs[a]))+' et '+tn(OT(m.objs[b]))+(EN?": overlap.":' : se chevauchent.'),(EN?"Two buildings occupy the same tile (":'Deux bâtiments occupent la même case (')+x+', '+y+').')}
+    for(const o of(blk.get(k)||[])){const key='b'+l[0]+','+o;if(seen.has(key))continue;seen.add(key);
+      add('warn',x,y,Tn(OT(m.objs[o]))+(EN?" inside the footprint of: ":' dans l\'emprise de : ')+tn(OT(m.objs[l[0]]))+'.',(EN?"A tree or an obstacle is inside the building's footprint.":'Un arbre ou un obstacle se trouve dans l\'emprise du bâtiment.'))}});
+  // unités et objets du point de départ coincés dans un bâtiment
+  m.objs.forEach((o,s)=>{if(!o||!CHK_UNIT.has(OT(o)))return;const x=OX(o),y=OY(o),l=bcell.get(y*N+x);if(!l)return;
+    const b=OT(m.objs[l[0]]);add(b===152?'warn':'err',x,y,Tn(OT(o))+(OW(o)<4?' ('+PLAYER_NAMES[OW(o)]+')':'')+(EN?": stuck in ":' : coincé dans ')+tn(b)+'.',(EN?"It will not be able to move: move the building or the starting point.":'Il ne pourra pas bouger : déplacez le bâtiment ou le point de départ.'))});
+  // points de départ
+  const flags=[];m.objs.forEach(o=>{if(o&&OT(o)===98&&OW(o)<4)flags.push(o)});
+  for(const f of flags){const p=OW(f),fx=OX(f),fy=OY(f);
+    // bâtiments collés au drapeau, au feu de camp ou à la caisse
+    const kit=m.objs.filter(o=>o&&OW(o)===p&&[98,143,144].includes(OT(o))&&Math.max(Math.abs(OX(o)-fx),Math.abs(OY(o)-fy))<=6);
+    const near=new Set();for(const ko of kit)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const l=bcell.get((OY(ko)+dy)*N+OX(ko)+dx);if(l)l.forEach(s=>near.add(s))}
+    near.forEach(s=>add('warn',OX(m.objs[s]),OY(m.objs[s]),Tn(OT(m.objs[s]))+(EN?": too close to the starting point of ":' : trop près du point de départ de ')+PLAYER_NAMES[p]+'.',(EN?"Leave at least one free tile around the flag, the campfire and the crate.":'Laissez au moins une case libre autour du drapeau, du feu de camp et de la caisse.')));
+    // place libre autour du drapeau
+    let free=0,tot=0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){if(!dx&&!dy)continue;const X=fx+dx,Y=fy+dy;tot++;if(!inMap(X,Y))continue;const k=Y*N+X;
+      if(!bcell.has(k)&&!blk.has(k)&&!isWaterTile(m.cells[k*CELL]))free++}
+    if(free<tot*0.6)add('warn',fx,fy,(EN?"The village of ":'Le village de ')+PLAYER_NAMES[p]+(EN?" is cramped.":' est à l\'étroit.'),(EN?"Only ":'Seulement ')+free+(EN?" free tiles out of ":' cases libres sur ')+tot+(EN?" around the flag: villagers may get in each other's way.":' autour du drapeau : les villageois risquent de se gêner.'));
+    const v=m.objs.filter(o=>o&&OT(o)===103&&OW(o)===p).length;if(!v)add('warn',fx,fy,PLAYER_NAMES[p]+(EN?" has no villagers.":' n\'a aucun villageois.'),(EN?"Place its starting point with the K tool.":'Posez son point de départ avec l\'outil K.'))}
+  for(let i=0;i<flags.length;i++)for(let j=i+1;j<flags.length;j++){const a=flags[i],b=flags[j],d=Math.max(Math.abs(OX(a)-OX(b)),Math.abs(OY(a)-OY(b)));
+    if(d<16)add('warn',OX(b),OY(b),(EN?"The starting points of ":'Les départs de ')+PLAYER_NAMES[OW(a)]+' et '+PLAYER_NAMES[OW(b)]+(EN?" are very close.":' sont très proches.'),d+(EN?" tiles only between the two flags.":' cases seulement entre les deux drapeaux.'))}
+  out.sort((a,b)=>(a.lvl==='err'?0:1)-(b.lvl==='err'?0:1));return out}
+function issuesHTML(list){return list.length?(EN?`<ul class="issues">${list.map((it,i)=>`<li class="issue ${it.lvl}"><span>${esc(it.msg)}<small>${esc(it.why)} · tile ${it.x}, ${it.y}</small></span><button class="btn" data-go="${i}">Show</button></li>`).join('')}</ul>`:`<ul class="issues">${list.map((it,i)=>`<li class="issue ${it.lvl}"><span>${esc(it.msg)}<small>${esc(it.why)} · case ${it.x}, ${it.y}</small></span><button class="btn" data-go="${i}">Voir</button></li>`).join('')}</ul>`):(EN?"<p class=\"chk-ok\">No placement problem found.</p>":'<p class="chk-ok">Aucun problème de placement trouvé.</p>')}
+function bindIssues(root,list,onGo){root.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{const it=list[+b.dataset.go];S.marks=list;S.markSel=it;centerOn(it.x,it.y,Math.max(S.cam.z,1));draw();if(onGo)onGo()}))}
+function openCheck(){const list=checkMap();S.marks=list;draw();const md=document.createElement('div');md.className='modal';
+  const ne=list.filter(i=>i.lvl==='err').length,nw=list.length-ne;
+  md.innerHTML=(EN?`<div class="card wide"><h2>Map check</h2><p class="note">${list.length?`${ne} problem${ne>1?'s':''} to fix, ${nw} warning${nw>1?'s':''}. The tiles concerned are circled in red on the map.`:'Buildings, starting points and villagers: everything is well placed.'}</p>${issuesHTML(list)}<div class="row"><span class="spacer"></span><button class="btn" id="ckX">Close</button></div></div>`:`<div class="card wide"><h2>Vérification de la carte</h2><p class="note">${list.length?`${ne} problème${ne>1?'s':''} à corriger, ${nw} avertissement${nw>1?'s':''}. Les cases concernées sont entourées en rouge sur la carte.`:'Bâtiments, points de départ et villageois : tout est bien placé.'}</p>${issuesHTML(list)}<div class="row"><span class="spacer"></span><button class="btn" id="ckX">Fermer</button></div></div>`);
+  document.body.appendChild(md);bindIssues(md,list,()=>md.remove());md.querySelector('#ckX').onclick=()=>md.remove()}
+function renderSaveChecks(){const el=document.getElementById('saveChecks');if(!el)return;const list=checkMap(),ne=list.filter(i=>i.lvl==='err').length;
+  el.innerHTML=!list.length?(EN?"<p class=\"chk-ok\">Check: no placement problem.</p>":'<p class="chk-ok">Vérification : aucun problème de placement.</p>'):(EN?`<div class="row"><p class="${ne?'chk-bad':'warn'}" style="flex:1">${ne?ne+' placement problem'+(ne>1?'s':''):'No blocking problem'}${list.length-ne?', '+(list.length-ne)+' warning'+(list.length-ne>1?'s':''):''}.</p><button class="btn" id="ckOpen">Show the list</button></div>`:`<div class="row"><p class="${ne?'chk-bad':'warn'}" style="flex:1">${ne?ne+' problème'+(ne>1?'s':'')+' de placement':'Aucun problème bloquant'}${list.length-ne?', '+(list.length-ne)+' avertissement'+(list.length-ne>1?'s':''):''}.</p><button class="btn" id="ckOpen">Voir la liste</button></div>`);
+  const b=el.querySelector('#ckOpen');if(b)b.onclick=()=>{document.getElementById('saveModal').hidden=true;openCheck()}}
+
+function placeKit(x,y,p){if(!S.kit){toast((EN?"Starting kit unavailable (mission 1 not found).":'Kit de départ indisponible (mission 1 introuvable).'));return}
+  // un seul point de départ par joueur : retirer l'ancien drapeau
+  // … et le reste de l'ancien kit resté à sa place (feu de camp, caisse, villageois) : sinon il se retrouve en double
+  S.map.objs.forEach((f,fi)=>{if(!f||OT(f)!==98||OW(f)!==p)return;const fx=OX(f),fy=OY(f);
+    for(const it of S.kit){if(OT(it.o)===98)continue;const s=objectsAt(fx+it.dx,fy+it.dy).find(s=>{const q=S.map.objs[s];return OT(q)===OT(it.o)&&OW(q)===p});if(s!=null)removeObject(s)}
+    removeObject(fi)});rebuildIndex();
+  for(const it of S.kit)addObject(OT(it.o),x+it.dx,y+it.dy,p,it.o)}
+function objectsAt(x,y){return(S.cellObjs.get(y*N+x)||[]).filter(s=>S.map.objs[s])}
+
+// ---------------------------------------------------------------- préparation à l'enregistrement
+function finalize(m){
+  m.objs.forEach(o=>{if(o)w32(o.d,0x86,(u32(o.d,0x62)+u32(o.d,0x66))>>>0)});
+  // 0) marques au sol des bâtiments (répare aussi les cartes faites avec une version précédente de l'atelier)
+  m.objs.forEach(o=>{if(o)markCells(m.cells,o,true,null,2)});
+  // 1) liste chaînée de tous les objets, triée par profondeur (+4 suivant, +8 précédent)
+  const pres=[];m.objs.forEach((o,i)=>{if(o)pres.push(i)});
+  pres.sort((a,b)=>(u32(m.objs[a].d,0x62)+u32(m.objs[a].d,0x66))-(u32(m.objs[b].d,0x62)+u32(m.objs[b].d,0x66))||a-b);
+  const ptr=s=>(m.base+s*OBJ)>>>0;
+  pres.forEach((s,k)=>{const d=m.objs[s].d;w32(d,4,k+1<pres.length?ptr(pres[k+1]):0);w32(d,8,k>0?ptr(pres[k-1]):0)});
+  m.head=pres.length?ptr(pres[0]):0;m.list=[];
+  // 2) compteurs d'objets par joueur et par type
+  for(let p=0;p<5;p++){const b=m.players[p];for(let t=0;t<232;t++)w16(b,0x7e+2*t,0)}
+  for(const s of pres){const o=m.objs[s],p=OW(o),t=OT(o);if(p<5&&t<232){const b=m.players[p];w16(b,0x7e+2*t,u16(b,0x7e+2*t)+1)}}
+  // 3) caméra sur le point de départ du joueur 1
+  const flag=m.objs.find(o=>o&&OT(o)===98&&OW(o)===0);
+  if(flag){const cx=(OX(flag)-OY(flag))*38,cy=(OX(flag)+OY(flag))*19;for(const k of[1,3,5])w32(m.globals,4*k,cx);for(const k of[2,4,6])w32(m.globals,4*k,cy)}
+  // 4) objectifs
+  if(S.victory!=='keep'){m.scripts=m.scripts.map(()=>({flag:0,blocks:[...Array(32)].map(()=>({acts:[],cursor:0,conds:[],tail:0}))}));
+    if(S.victory==='skirmish')skirmishScript(m)}
+  return m}
+const COND=(type,a,b,c,go)=>{const r=new Uint8Array(24);r[0]=type;r[1]=0xcd;w32(r,2,a);w32(r,6,b);w32(r,10,c);r[14]=go;r[15]=1;return r};
+const ACT=body=>({hdr:Uint8Array.of(1,0xcd,0,0,0,0,0,0,0,0,0,0,0,0),body:Uint8Array.from(body)});
+function activePlayers(m){const s=new Set();m.objs.forEach(o=>{if(o&&OT(o)===103&&OW(o)<4)s.add(OW(o))});return[...s].sort()}
+function skirmishScript(m){// page 0 : J1 perd s'il n'a plus de villageois ; gagne quand chaque adversaire n'en a plus
+  const B=m.scripts[0].blocks,enemies=activePlayers(m).filter(p=>p!==0);const LOSE=30,lose=COND(5,0,103,1,LOSE);
+  enemies.forEach((e,k)=>{B[k].conds=[lose,COND(5,e,103,1,k+1)]});
+  B[enemies.length].acts=[ACT([0x14,0,6,0,0,1])];if(enemies.length===0)B[0].conds=[lose];
+  B[LOSE].acts=[ACT([0x14,0,6,0,0,2])]}
+
+// ---------------------------------------------------------------- enregistrement
+let DL=null;
+async function initDownloads(){try{DL=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){DL=null}
+  document.getElementById('saveHow').textContent=DL?(EN?"Here the file comes inside a .zip archive (this site does not allow the .MIS format): unzip it before using it.":"Ici, le fichier arrive dans une archive .zip (le site n'autorise pas le format .MIS) : décompressez-la avant de l'utiliser."):(EN?"The file is downloaded directly.":"Le fichier est téléchargé directement.")}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return d=>{let c=0xffffffff;for(let i=0;i<d.length;i++)c=t[(c^d[i])&255]^(c>>>8);return(c^0xffffffff)>>>0}})();
+function zip(name,data){const nm=new TextEncoder().encode(name),crc=CRC(data),w=new Writer();
+  const lh=new Uint8Array(30);w32(lh,0,0x04034b50);w16(lh,4,20);w32(lh,14,crc);w32(lh,18,data.length);w32(lh,22,data.length);w16(lh,26,nm.length);w.raw(lh);w.raw(nm);w.raw(data);
+  const cd=new Uint8Array(46);w32(cd,0,0x02014b50);w16(cd,4,20);w16(cd,6,20);w32(cd,16,crc);w32(cd,20,data.length);w32(cd,24,data.length);w16(cd,28,nm.length);const off=w.n;w.raw(cd);w.raw(nm);
+  const e=new Uint8Array(22);w32(e,0,0x06054b50);w16(e,8,1);w16(e,10,1);w32(e,12,46+nm.length);w32(e,16,off);w.raw(e);return w.done()}
+async function offer(name,data){
+  if(DL){try{await DL.save({filename:name.replace(/\.[^.]+$/,'')+'.zip',data:zip(name,data)});toast(name+(EN?" saved (inside a .zip).":' enregistré (dans un .zip).'))}catch(e){toast(e.code==='declined'?(EN?"Download cancelled.":'Téléchargement annulé.'):(EN?"The download failed (":"Le téléchargement n'a pas abouti (")+(e.code||e.message)+').')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast(name+(EN?" downloaded.":' téléchargé.'))}
+function buildBytes(){const m=finalize(cloneMap(S.map));const bytes=saveMIS(m);loadMIS(bytes);return bytes}
+async function saveMis(){try{const name=(document.getElementById('saveName').value||'carte.MIS').replace(/[\\/:*?"<>|]/g,'_');await offer(/\.mis$/i.test(name)?name:name+'.MIS',buildBytes());S.dirty=false;updateLabel()}catch(e){toast((EN?"Failed: ":'Échec : ')+e.message)}}
+// ---------------------------------------------------------------- dossier « cartes » du jeu (Edge, Chrome : accès aux dossiers)
+// Le dossier choisi est mémorisé dans le navigateur. Une fiche <carte>.json accompagne la carte : les lanceurs l'affichent.
+const FSA=typeof window.showDirectoryPicker==='function';
+function idb(){return new Promise((ok,ko)=>{const r=indexedDB.open('bb_atelier',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
+async function dirGet(){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('h').objectStore('h').get('cartes');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
+async function dirSet(h){try{const db=await idb();db.transaction('h','readwrite').objectStore('h').put(h,'cartes')}catch(e){}}
+async function pickDir(force){let h=force?null:await dirGet();
+  if(h){try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p==='granted')return h}catch(e){}}
+  h=await window.showDirectoryPicker({id:'bb_cartes',mode:'readwrite'});
+  if(!/^(cartes|maps)$/i.test(h.name)){   // dossier du jeu choisi : on range dans son sous-dossier cartes
+    let game=false;try{await h.getFileHandle('BEASTS.EXE');game=true}catch(e){}
+    if(game){let sub=null;for(const n of ['maps','cartes']){try{sub=await h.getDirectoryHandle(n);break}catch(e){}}h=sub||await h.getDirectoryHandle(EN?'maps':'cartes',{create:true})}}
+  await dirSet(h);return h}
+function mapFiche(){const own=new Set();for(const o of S.map.objs)if(o&&OT(o)===98&&OW(o)<4)own.add(OW(o));
+  let n=0;while(own.has(n))n++;const g=S.gen;
+  const f={format:1,nom:cstr(S.map.nameRaw,0,64),joueurs:n,enregistree:new Date().toISOString(),generee:!!g};
+  if(g)Object.assign(f,{retouchee:S.undo.length!==g.undo,terrain:GEN_STYLES[g.style]||g.style,symetrie:g.sym==='equipes'?(EN?"Teams, allies side by side (":'Équipes, alliés côte à côte (')+GEN_TEAMS[genTeamsOf(g)]+')':genSymLabel(g.players,g.sym),
+    distance:g.dist,graine:g.seed,or:g.gold|0,technologie:g.tech|0});
+  if(g&&g.teamArr){f.equipes=g.teamArr.slice(0,n);f.allies=g.allies}   // les lanceurs règlent les équipes d'après la fiche
+  return f}
+async function saveDir(force){const name0=(document.getElementById('saveName').value||'carte.MIS').replace(/[\\/:*?"<>|]/g,'_'),name=/\.mis$/i.test(name0)?name0:name0+'.MIS';
+  try{const h=await pickDir(force),bytes=buildBytes();
+    const put=async(n,data)=>{const fh=await h.getFileHandle(n,{create:true}),w=await fh.createWritable();await w.write(data);await w.close()};
+    await put(name,bytes);await put(name.replace(/\.mis$/i,'')+'.json',JSON.stringify(mapFiche(),null,1));
+    S.dirty=false;updateLabel();document.getElementById('dirNote').textContent=(EN?`Last save: ${name} in the folder “${h.name}”. Open “Multiplayer Game”: the map is already selected.`:`Dernier enregistrement : ${name} dans le dossier « ${h.name} ». Ouvrez « Partie multijoueur » : la carte est déjà sélectionnée.`);
+    toast((EN?`${name} saved in “${h.name}”.`:`${name} enregistré dans « ${h.name} ».`))}
+  catch(e){if(e&&e.name==='AbortError')return;
+    toast(e&&(e.name==='SecurityError'||e.name==='NotAllowedError')?(EN?"Folder access is not possible here: open the Workshop from the mp_tools folder with Edge or Chrome, or use “Download the .MIS”.":"Accès aux dossiers impossible ici : ouvrez l'Atelier depuis le dossier mp_tools avec Edge ou Chrome, ou utilisez « Télécharger le .MIS »."):(EN?"Failed: ":'Échec : ')+(e&&e.message))}}
+async function saveSav(){try{const i=+document.getElementById('slotSel').value;await offer('savegam'+i+'.sav',buildBytes());S.dirty=false;updateLabel()}catch(e){toast((EN?"Failed: ":'Échec : ')+e.message)}}
+
+// ---------------------------------------------------------------- rendu
+const cv=document.getElementById('view'),ctx=cv.getContext('2d');
+function resize(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=Math.max(1,r.width*dpr|0);cv.height=Math.max(1,r.height*dpr|0);draw()}
+function centerOn(x,y,z){const[tx,ty]=tileTL(x,y);const r=cv.getBoundingClientRect();if(z)S.cam.z=z;S.cam.x=tx+38-r.width/2/S.cam.z;S.cam.y=ty+22-r.height/2/S.cam.z}
+function diamond(x,y){const[px,py]=tileTL(x,y);ctx.beginPath();ctx.moveTo(px+38,py);ctx.lineTo(px+76,py+19);ctx.lineTo(px+38,py+38);ctx.lineTo(px,py+19);ctx.closePath()}
+function cellBlocked(x,y){if(!inMap(x,y))return true;const i=(y*N+x)*CELL,C=S.map.cells;return!!C[i+6]||(C[i]>=6&&C[i]<=26)}
+function placementCells(){const[hx,hy]=S.hover;   // [x, y, gênant ?] des cases que l'objet ou le kit va occuper
+  if(S.tool==='kit'){if(!S.kit)return[];return S.kit.map(it=>[hx+it.dx,hy+it.dy])}
+  const t=S.objType;if(t==null)return[];const f=(t!==98&&t!==144&&FOOT[t]&&FOOT[t].length>=2)?FOOT[t]:[[0,0]];return f.map(([dx,dy])=>[hx+dx,hy+dy])}
+function drawPlacement(){const[hx,hy]=S.hover,R=10,lw=1/S.cam.z;
+  for(let y=hy-R;y<=hy+R;y++)for(let x=hx-R;x<=hx+R;x++){if(!inMap(x,y))continue;const d=Math.max(Math.abs(x-hx),Math.abs(y-hy)),a=1-d/(R+1);
+    diamond(x,y);ctx.fillStyle=cellBlocked(x,y)?`rgba(208,97,74,${.42*a})`:((x+y)&1?`rgba(255,255,255,${.09*a})`:`rgba(0,0,0,${.12*a})`);ctx.fill();
+    ctx.strokeStyle=`rgba(236,228,207,${.35*a})`;ctx.lineWidth=lw;ctx.stroke()}
+  if(S.tool==='object'&&S.autoRoad&&DOOR[S.objType])for(const[x,y]of doorCells(S.objType,hx,hy)){diamond(x,y);ctx.fillStyle='rgba(196,160,110,.55)';ctx.fill();ctx.strokeStyle='#c4a06e';ctx.lineWidth=1.5/S.cam.z;ctx.stroke()}
+  const cells=placementCells(),bad=cells.some(([x,y])=>cellBlocked(x,y));
+  for(const[x,y]of cells){if(!inMap(x,y))continue;diamond(x,y);ctx.fillStyle=cellBlocked(x,y)?'rgba(208,97,74,.55)':(bad?'rgba(217,164,65,.35)':'rgba(127,178,106,.45)');ctx.fill();
+    ctx.strokeStyle=cellBlocked(x,y)?'#d0614a':(bad?'#d9a441':'#7fb26a');ctx.lineWidth=2/S.cam.z;ctx.stroke()}}
+function screenToCell(sx,sy){const wx=sx/S.cam.z+S.cam.x,wy=sy/S.cam.z+S.cam.y;const a=(wx-OXW-38)/38,b=(wy-19)/19;return[Math.round((a+b)/2),Math.round((b-a)/2)]}
+let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawNow()})}
+function drawNow(){const dpr=window.devicePixelRatio||1;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0b0a08';ctx.fillRect(0,0,cv.width,cv.height);
+  if(!S.map)return;const z=S.cam.z*dpr;ctx.setTransform(z,0,0,z,-S.cam.x*z,-S.cam.y*z);ctx.imageSmoothingEnabled=S.cam.z<1;
+  const W=cv.width/z,H=cv.height/z,x0=S.cam.x-80,x1=S.cam.x+W+80,y0=S.cam.y-120,y1=S.cam.y+H+60;
+  const sMin=Math.max(0,Math.floor(y0/19)-2),sMax=Math.min(2*N-2,Math.ceil(y1/19)+2);const C=S.map.cells,over=[];
+  for(let s=sMin;s<=sMax;s++){const xa=Math.max(0,s-N+1),xb=Math.min(N-1,s);for(let x=xa;x<=xb;x++){const y=s-x,px=(x-y)*38+OXW;if(px<x0-80||px>x1)continue;const py=s*19,i=(y*N+x)*CELL;
+      const [nm,fr,ov]=tileSrc(C[i]);if(ov){const g=sprite('TILES',0);if(g)ctx.drawImage(g.c,px,py);over.push([s,0,nm,fr,px+38,py+45])}else{const g=sprite(nm,fr);if(g)ctx.drawImage(g.c,px+38-g.ox,py+45-g.oy)}
+      if(C[i+1]){const r=sprite('roads',C[i+1]-1);if(r)ctx.drawImage(r.c,px+38-r.ox,py+45-r.oy)}}}
+  // objets et décors en relief, par profondeur
+  S.map.objs.forEach((o,si)=>{if(!o)return;const x=OX(o),y=OY(o),s=x+y;if(s<sMin-6||s>sMax+3)return;const px=(x-y)*38+OXW;if(px<x0-120||px>x1+120)return;over.push([s,1,o,si,px+38,s*19+45])});
+  over.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  for(const it of over){if(it[1]===0){const g=sprite(it[2],it[3]);if(g)ctx.drawImage(g.c,it[4]-g.ox,it[5]-g.oy);continue}
+    const o=it[2],t=TYPES[vt(o)],g=t&&t.s?(sprite(t.s,0)||sprite(TYPES[OT(o)].s,0)):null,ax=it[4],ay=it[5],p=OW(o);
+    if(g)ctx.drawImage(g.c,ax-g.ox,ay-g.oy);
+    if(!g||(p<4&&[103,104,110,111,98].includes(OT(o)))){ctx.fillStyle=PCOL[p]||'#fff';ctx.strokeStyle='#000';ctx.lineWidth=1.5/S.cam.z;ctx.beginPath();ctx.arc(ax,ay-(g?g.oy+6:24),Math.max(4,3/S.cam.z),0,7);ctx.fill();ctx.stroke()}
+    if(it[3]===S.sel){ctx.strokeStyle='#d9a441';ctx.lineWidth=2/S.cam.z;const w=g?g.c.width:30,h=g?g.c.height:30;ctx.strokeRect(ax-(g?g.ox:15),ay-(g?g.oy:30),w,h)}}
+  // problèmes signalés par la vérification
+  if(S.marks)for(const it of S.marks){const[px,py]=tileTL(it.x,it.y),sel=it===S.markSel;ctx.strokeStyle=it.lvl==='err'?'#d0614a':'#d9a441';ctx.lineWidth=(sel?3.5:2)/S.cam.z;
+    const g=Math.max(6,8/S.cam.z);ctx.beginPath();ctx.moveTo(px+38,py-g);ctx.lineTo(px+76+g,py+19);ctx.lineTo(px+38,py+38+g);ctx.lineTo(px-g,py+19);ctx.closePath();
+    ctx.fillStyle=it.lvl==='err'?'rgba(208,97,74,.28)':'rgba(217,164,65,.22)';ctx.fill();ctx.lineWidth=Math.max(sel?3.5:2.5,(sel?5:3.5)/S.cam.z);ctx.stroke()}
+  // damier de pose : cases autour du curseur, cases occupées ou en eau, emprise de ce qui va être posé
+  if(S.hover&&S.grid&&(S.tool==='object'||S.tool==='kit'))drawPlacement();
+  // case survolée / pinceau
+  if(S.hover){const r=(S.tool==='terrain')?S.brush-1:0;ctx.strokeStyle='rgba(217,164,65,.95)';ctx.lineWidth=1.5/S.cam.z;
+    for(let y=S.hover[1]-r;y<=S.hover[1]+r;y++)for(let x=S.hover[0]-r;x<=S.hover[0]+r;x++){if(!inMap(x,y))continue;const[px,py]=tileTL(x,y);ctx.beginPath();ctx.moveTo(px+38,py);ctx.lineTo(px+76,py+19);ctx.lineTo(px+38,py+38);ctx.lineTo(px,py+19);ctx.closePath();ctx.stroke()}}
+  drawMiniView();document.getElementById('sZoom').textContent=Math.round(S.cam.z*100)+' %'}
+
+// mini-carte
+const mini=document.getElementById('mini'),mctx=mini.getContext('2d');let miniBase=null;const avgCol=new Map();
+function tileColor(v){if(avgCol.has(v+S.season))return avgCol.get(v+S.season);const[nm,fr,ov]=tileSrc(v);let col=[40,60,30];
+  const g=sprite(ov?nm:nm,fr);if(g){const d=g.c.getContext('2d').getImageData(0,0,g.c.width,g.c.height).data;let r=0,gg=0,b=0,n=0;for(let i=0;i<d.length;i+=16)if(d[i+3]){r+=d[i];gg+=d[i+1];b+=d[i+2];n++}if(n)col=[r/n|0,gg/n|0,b/n|0]}
+  avgCol.set(v+S.season,col);return col}
+function drawMini(){miniBase=mctx.createImageData(384,192);for(let y=0;y<N;y++)for(let x=0;x<N;x++)miniPix(x,y);mctx.putImageData(miniBase,0,0);drawMiniView()}
+function miniPix(x,y){const c=tileColor(S.map.cells[(y*N+x)*CELL]),px=x-y+191,py=(x+y)>>1;for(const dx of[0,1]){const i=(py*384+px+dx)*4;miniBase.data[i]=c[0];miniBase.data[i+1]=c[1];miniBase.data[i+2]=c[2];miniBase.data[i+3]=255}}
+function miniCell(x,y){if(miniBase)miniPix(x,y);S.miniDirty=true}
+function drawMiniView(){if(!miniBase||!S.map)return;mctx.putImageData(miniBase,0,0);
+  S.map.objs.forEach(o=>{if(o&&OW(o)<4&&[98,103].includes(OT(o))){mctx.fillStyle=PCOL[OW(o)];mctx.fillRect(OX(o)-OY(o)+190,((OX(o)+OY(o))>>1)-1,3,3)}});
+  const r=cv.getBoundingClientRect();mctx.strokeStyle='#d9a441';mctx.lineWidth=1.5;const f=384/(N*76);mctx.strokeRect(S.cam.x*f,S.cam.y*f*1.0,r.width/S.cam.z*f,r.height/S.cam.z*f)}
+mini.addEventListener('pointerdown',e=>{const r=mini.getBoundingClientRect(),mx=(e.clientX-r.left)*384/r.width,my=(e.clientY-r.top)*192/r.height;const a=mx-191,b=my*2;centerOn(Math.round((a+b)/2),Math.round((b-a)/2));draw()});
+
+// ---------------------------------------------------------------- souris / clavier
+let drag=null;
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{if(!S.map)return;cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
+  if(e.button===1||e.button===2||e.altKey&&e.button===0||S.space){drag={pan:true,sx,sy,cx:S.cam.x,cy:S.cam.y};return}
+  const[x,y]=screenToCell(sx,sy);if(!inMap(x,y))return;drag={tool:S.tool,last:null};begin();act(x,y,true);draw()});
+cv.addEventListener('pointermove',e=>{if(!S.map)return;const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
+  if(drag&&drag.pan){S.cam.x=drag.cx-(sx-drag.sx)/S.cam.z;S.cam.y=drag.cy-(sy-drag.sy)/S.cam.z;draw();return}
+  const[x,y]=screenToCell(sx,sy);const h=inMap(x,y)?[x,y]:null;if(String(h)!==String(S.hover)){S.hover=h;status();if(drag&&h&&['terrain','road','erase'].includes(drag.tool))act(x,y,false);draw()}});
+const endDrag=()=>{if(drag&&!drag.pan){commit();if(S.miniDirty){mctx.putImageData(miniBase,0,0);S.miniDirty=false}renderSel()}drag=null;draw()};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('pointerleave',()=>{S.hover=null;draw()});
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;const wx=sx/S.cam.z+S.cam.x,wy=sy/S.cam.z+S.cam.y;
+  S.cam.z=Math.min(2,Math.max(0.06,S.cam.z*Math.pow(1.0015,-e.deltaY)));S.cam.x=wx-sx/S.cam.z;S.cam.y=wy-sy/S.cam.z;draw()},{passive:false});
+function act(x,y,first){const t=S.tool;
+  if(t==='terrain')paintTile(x,y);
+  else if(t==='road')paintRoad(x,y);
+  else if(t==='pick'){S.tile=S.map.cells[(y*N+x)*CELL];setTool('terrain');renderPanels();toast((EN?"Terrain ":'Terrain ')+S.tile+(EN?" selected.":' sélectionné.'))}
+  else if(t==='erase'){objectsAt(x,y).forEach(removeObject);rebuildIndex()}
+  else if(t==='object'&&first){const ns=addObject(S.objType,x,y,S.owner);if(ns<0){if(!S.templates[S.objType])toast((EN?"No template for this object type.":"Aucun modèle pour ce type d'objet."))}
+    else if(S.autoRoad&&DOOR[S.objType]){const r=autoRoadFor(ns);draw();if(!r.ok)toast((EN?"Building placed: no road within 40 tiles, only the entrance was drawn.":'Bâtiment posé : aucune route à moins de 40 cases, seule l\'entrée a été tracée.'))}}
+  else if(t==='kit'&&first){placeKit(x,y,S.owner);const pb=checkMap().filter(i=>i.msg.includes(PLAYER_NAMES[S.owner])&&Math.max(Math.abs(i.x-x),Math.abs(i.y-y))<=8);S.marks=pb.length?pb:null;toast(pb.length?(EN?"Starting point placed, but: ":'Point de départ placé, mais : ')+pb[0].msg+(pb.length>1?' (+'+(pb.length-1)+(EN?" other":' autre')+(pb.length>2?'s':'')+(EN?", Check button)":', bouton Vérifier)'):''):(EN?"Starting point of ":'Point de départ de ')+PLAYER_NAMES[S.owner]+(EN?" placed.":' placé.'));renderPanels()}
+  else if(t==='select'&&first){const l=objectsAt(x,y);S.sel=l.length?l[(l.indexOf(S.sel)+1)%l.length]:null;if(S.sel===undefined)S.sel=l[0];renderSel()}}
+function status(){const h=S.hover;document.getElementById('sCell').textContent=h?h[0]+', '+h[1]:'—';
+  document.getElementById('sTile').textContent=h?S.map.cells[(h[1]*N+h[0])*CELL]+(S.map.cells[(h[1]*N+h[0])*CELL+1]?(EN?" + road":' + route'):''):'—';
+  document.getElementById('sObj').textContent=h?(objectsAt(h[0],h[1]).map(s=>tn(vt(S.map.objs[s]))).join(', ')||'aucun'):'—'}
+const FRN={"(unknown, no sprite)": "(inconnu, sans image)", "acid bolt": "trait d'acide", "air strike": "frappe aérienne", "apple tree": "pommier", "archers guild": "guilde des archers", "archers guild (construction)": "guilde des archers (chantier)", "armed": "armé", "armed (2)": "armé (2)", "baby cow": "veau", "bakery": "boulangerie", "bakery (construction)": "boulangerie (chantier)", "bombman": "artificier", "breeder": "éleveur", "brewery": "brasserie", "brewery (construction)": "brasserie (chantier)", "bridge": "pont", "builders guild": "guilde des bâtisseurs", "builders guild (construction)": "guilde des bâtisseurs (chantier)", "bushman": "broussard", "cabin": "cabane", "cabin (construction)": "cabane (chantier)", "campfire": "feu de camp", "castle": "château", "catapult": "catapulte", "chair": "chaise", "chick": "poussin", "chicken": "poule", "church": "église", "church (construction)": "église (chantier)", "cloak of invisibility": "cape d'invisibilité", "cloud": "nuage", "corpse": "cadavre", "corpse pile": "tas de cadavres", "cow": "vache", "crate": "caisse", "creature": "créature", "crossbow bolt": "carreau d'arbalète", "crucifix": "crucifix", "dark altar": "autel noir", "earthquake": "tremblement de terre", "execution block": "billot", "explosion": "explosion", "farm": "ferme", "farm (construction)": "ferme (chantier)", "fence": "clôture", "fire": "feu", "fire bomb": "bombe incendiaire", "fireball": "boule de feu", "flag": "drapeau", "flagpost": "mât", "flame trap": "piège à flammes", "footmans guild": "caserne des fantassins", "footmans guild (barrack)": "caserne des fantassins (baraquement)", "footmans guild (construction)": "caserne des fantassins (chantier)", "fountain of youth": "fontaine de jouvence", "gas": "gaz", "gas mold": "moisissure gazeuse", "gate": "porte", "gate (construction)": "porte (chantier)", "generator": "générateur", "glue": "glu", "gold": "or", "gold goblet": "gobelet d'or", "grave": "tombe", "grave cross": "croix funéraire", "graveyard fence": "clôture de cimetière", "hammer point": "point de construction", "helmet of strength": "casque de force", "hive": "ruche", "holy sword": "épée sacrée", "knights guild (construction)": "donjon des chevaliers (chantier)", "knights guild (keep)": "donjon des chevaliers", "lever": "levier", "logs": "rondins", "lookout post": "poste de guet", "lookout post (construction)": "poste de guet (chantier)", "mace": "masse", "magic gate": "porte magique", "magic key": "clé magique", "magic scroll": "parchemin magique", "mine": "mine", "mini flag": "fanion", "ogre fire": "feu d'ogre", "oil": "huile", "ownership flag": "drapeau de propriété", "pagan bulk": "masse païenne", "pagan rock": "pierre païenne", "peasant hut": "hutte de paysan", "peasant hut (construction)": "hutte de paysan (chantier)", "poison": "poison", "potion": "potion", "prison": "prison", "prison (construction)": "prison (chantier)", "probe": "sonde", "ring of absolute power": "anneau de puissance absolue", "ring of fire protection": "anneau de protection contre le feu", "rock": "rocher", "rockpile": "tas de pierres", "rubble": "gravats", "shadow": "ombre", "shield of the gods": "bouclier des dieux", "ship": "navire", "shooting target": "cible de tir", "shovel": "pelle", "shrapnel": "éclats", "shrubbery": "buisson", "silver goblet": "gobelet d'argent", "skulls": "crânes", "smoke": "fumée", "smoulder": "braises", "snicket": "ruelle", "special": "spécial", "spell: cure plague": "sort : guérir la peste", "spell: fast food": "sort : repas express", "spell: fear": "sort : peur", "spell: lightning": "sort : foudre", "spell: see": "sort : vision", "spike": "pointe", "spike trap": "piège à pointes", "spirit": "esprit", "stables": "écuries", "stables (construction)": "écuries (chantier)", "stone wall": "mur de pierre", "street lamp": "lampadaire", "stump": "souche", "summon": "invocation", "sword": "épée", "target": "cible", "teleport": "téléporteur", "temple": "temple", "tent": "tente", "thumper": "pilon", "tower": "tour", "town hall": "mairie", "town hall (construction)": "mairie (chantier)", "tree": "arbre", "trigger": "déclencheur", "turf": "motte", "villager": "villageois", "weird tree": "arbre étrange", "well": "puits", "well (construction)": "puits (chantier)", "wheat": "blé", "wizards guild": "guilde des sorciers", "woodpile": "tas de bois", "worm": "ver", "young tree": "jeune arbre", "zombie": "zombie", "zombie tomb": "crypte (tombeau de zombies)"};
+const NDUP=(()=>{const c={};for(const t in TYPES){const n=TYPES[t].n;c[n]=(c[n]||0)+1}return c})();
+const tn=t=>{const n=TYPES[t]&&TYPES[t].n;if(!n)return'type '+t;const f=EN?n:(FRN[n]||n);return NDUP[n]>1&&!/\(/.test(f)?f+' ('+t+')':f};
+const Tn=t=>{const n=tn(t);return n.charAt(0).toUpperCase()+n.slice(1)};
+window.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
+  if(e.key===' '){S.space=true;e.preventDefault();return}
+  if(e.key.toLowerCase()==='g'){toggleGrid();return}
+  const k={v:'select',t:'terrain',i:'pick',r:'road',o:'object',k:'kit',e:'erase'}[e.key.toLowerCase()];if(k){setTool(k);return}
+  if((e.key==='Delete'||e.key==='Backspace')&&S.sel!=null){begin();removeObject(S.sel);rebuildIndex();commit();renderSel();draw()}
+  if(['1','2','3','4','5'].includes(e.key)&&!e.ctrlKey){S.owner=+e.key-1;renderPanels()}});
+window.addEventListener('keyup',e=>{if(e.key===' ')S.space=false});
+
+// ---------------------------------------------------------------- panneaux
+function setTool(t){S.tool=t;document.querySelectorAll('.tool').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));showTab('tool');renderPanels();draw()}
+document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
+function showTab(t){for(const[k,id]of[['tool','paneTool'],['map','paneMap'],['players','panePlayers']]){document.getElementById(id).hidden=k!==t}
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t))}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{showTab(b.dataset.tab);renderPanels()}));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TILE_GROUPS={'Herbe':[0,1,2,3,4,5,53,54,55,56,57,58,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97],'Eau':[6,7,20,21,22,10,11,12,13,14,15,16,17,18,19,23,24,25,26],
+  'Sable':[38,27,28,29,30,31,32,33,34,35,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79],'Roche et terre':[101,102,103,104,105,106,107,108,109,110,111,112,113,114,98,99,100,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131],
+  'Champs':[8,9,39,40,41,42,43,44,45,46,47,48,49,50,51,52,80],'Forêts et rochers':[200,201,227,228,229,230,231]};
+const OBJ_GROUPS={'Bâtiments':[1,2,47,51,53,54,66,69,75,86,145,152,154,157,207,221,73,135,136,150,74,76,81,29,129,169,219,122,26,33,80,82,149],
+  'Unités et animaux':[...(DATA.units||[]).map(u=>u.k),108,110,96,111,95,92,132,84],'Nature':[0,5,6,79,131,134,49,48,215,218,55,142,201,205,85,78,97,226],
+  'Cimetière':[191,179,190,57,219,87,88,89,90,99,58],
+  'Décor':[39,50,77,173,72,147,116,194,229,228,9,16,25,63,64,141,206],
+  'Objets et pièges':[36,37,93,61,62,161,159,172,174,176,177,178,192,193,198,199,210,211,212,214,217,160,200,143,144,148,164],
+  'Tous':null};
+function ownersHTML(){return(EN?`<div class="owners" role="group" aria-label="Owner">${PLAYER_NAMES.map((n,i)=>`<button class="owner" data-owner="${i}" aria-pressed="${S.owner===i}" title="Key ${i+1}"><span class="dot" style="background:${PCOL[i]}"></span>${i<4?'P'+(i+1):'Neutral'}</button>`).join('')}</div>`:`<div class="owners" role="group" aria-label="Propriétaire">${PLAYER_NAMES.map((n,i)=>`<button class="owner" data-owner="${i}" aria-pressed="${S.owner===i}" title="Touche ${i+1}"><span class="dot" style="background:${PCOL[i]}"></span>${i<4?'J'+(i+1):'Neutre'}</button>`).join('')}</div>`)}
+function bindOwners(root){root.querySelectorAll('[data-owner]').forEach(b=>b.addEventListener('click',()=>{S.owner=+b.dataset.owner;renderPanels()}))}
+function renderPanels(){if(!S.map)return;renderTool();renderMap();renderPlayers()}
+function renderTool(){const P=document.getElementById('paneTool'),t=S.tool;let h='';
+  if(t==='select'){h=(EN?`<h2>Selection</h2><p class="note">Click an object to inspect it. Click the same tile again to go to the next object. Delete key: remove.</p><div id="selBox"></div>`:`<h2>Sélection</h2><p class="note">Cliquez un objet pour l'examiner. Recliquez la même case pour passer à l'objet suivant. Touche Suppr : supprimer.</p><div id="selBox"></div>`)}
+  else if(t==='terrain'||t==='pick'){h=(EN?`<h2>Terrain</h2><div class="field"><label for="brush">Brush</label><select id="brush">${[1,2,3,5].map(n=>`<option value="${n}" ${S.brush===n?'selected':''}>${2*n-1} × ${2*n-1} tiles</option>`).join('')}</select></div>
+     <label class="row"><input type="checkbox" id="trand" ${S.tileRandom?'checked':''}> Vary grass and water</label>
+     <div class="chips">${Object.keys(TILE_GROUPS).map(g=>`<button class="chip" data-tg="${g}" aria-pressed="${S.tileGroup===g}">${GL(g)}</button>`).join('')}</div>
+     <div class="tiles" id="tiles"></div><p class="note">Tip: the eyedropper (I) picks up terrain already placed, transitions included.</p>`:`<h2>Terrain</h2><div class="field"><label for="brush">Pinceau</label><select id="brush">${[1,2,3,5].map(n=>`<option value="${n}" ${S.brush===n?'selected':''}>${2*n-1} × ${2*n-1} cases</option>`).join('')}</select></div>
+     <label class="row"><input type="checkbox" id="trand" ${S.tileRandom?'checked':''}> Varier l'herbe et l'eau</label>
+     <div class="chips">${Object.keys(TILE_GROUPS).map(g=>`<button class="chip" data-tg="${g}" aria-pressed="${S.tileGroup===g}">${g}</button>`).join('')}</div>
+     <div class="tiles" id="tiles"></div><p class="note">Astuce : la pipette (I) reprend un terrain déjà posé, transitions comprises.</p>`)}
+  else if(t==='road'){h=(EN?`<h2>Roads</h2><p class="note">Choose a road piece, then paint. “None” erases.</p><div class="tiles" id="roads"></div>`:`<h2>Routes</h2><p class="note">Choisissez un tronçon, puis peignez. « Aucune » efface.</p><div class="tiles" id="roads"></div>`)}
+  else if(t==='object'){const ids=((S.objFilter?null:OBJ_GROUPS[S.objGroup])||Object.keys(TYPES).map(Number)).filter(i=>S.templates[i]&&TYPES[i]).filter(i=>!S.objFilter||tn(i).toLowerCase().includes(S.objFilter.toLowerCase()));
+     h=(EN?`<h2>Objects</h2>${gridHTML()}<label class="row"><input type="checkbox" id="roadChk" ${S.autoRoad?'checked':''}> Connect buildings to the road</label><p class="note">As in the game: a path leaves the entrance and joins the nearest road.</p><h3>Owner</h3>${ownersHTML()}<div class="chips">${Object.keys(OBJ_GROUPS).map(g=>`<button class="chip" data-og="${g}" aria-pressed="${S.objGroup===g}">${GL(g)}</button>`).join('')}</div>
+     <input class="full" id="ofilter" placeholder="Search all objects (e.g. hive, zombie tomb)" value="${esc(S.objFilter)}">
+     <div class="objlist">${ids.map(i=>`<button class="objrow" data-ot="${i}" aria-pressed="${S.objType===i}"><span>${esc(tn(i))}</span><small>#${TYPES[i].unit?(i<2100?103:104):i}</small></button>`).join('')||'<p class="note">No objects.</p>'}</div>
+     <p class="note">Each object is copied from a real template: the one from the missions, or failing that the one the game creates itself.</p>`:`<h2>Objets</h2>${gridHTML()}<label class="row"><input type="checkbox" id="roadChk" ${S.autoRoad?'checked':''}> Relier les bâtiments à la route</label><p class="note">Comme dans le jeu : un chemin part de l'entrée et rejoint la route la plus proche.</p><h3>Propriétaire</h3>${ownersHTML()}<div class="chips">${Object.keys(OBJ_GROUPS).map(g=>`<button class="chip" data-og="${g}" aria-pressed="${S.objGroup===g}">${g}</button>`).join('')}</div>
+     <input class="full" id="ofilter" placeholder="Chercher dans tous les objets (ex. ruche, crypte)" value="${esc(S.objFilter)}">
+     <div class="objlist">${ids.map(i=>`<button class="objrow" data-ot="${i}" aria-pressed="${S.objType===i}"><span>${esc(tn(i))}</span><small>#${TYPES[i].unit?(i<2100?103:104):i}</small></button>`).join('')||'<p class="note">Aucun objet.</p>'}</div>
+     <p class="note">Chaque objet est copié d'un modèle réel : celui des missions, ou à défaut celui que le jeu crée lui-même.</p>`)}
+  else if(t==='kit'){h=(EN?`<h2>Starting points</h2><p class="note">Places a player's starting village: ownership flag, campfire, crate and six villagers, as in mission 1. Clicking again moves the player's starting point.</p>${gridHTML()}${ownersHTML()}${kitSummary()}`:`<h2>Points de départ</h2><p class="note">Pose le village de départ d'un joueur : drapeau de propriété, feu de camp, caisse et six villageois, comme dans la mission 1. Un nouveau clic déplace le point de départ du joueur.</p>${gridHTML()}${ownersHTML()}${kitSummary()}`)}
+  else if(t==='erase'){h=(EN?`<h2>Eraser</h2><p class="note">Click or drag over tiles to remove all their objects. Ctrl+Z to undo.</p>`:`<h2>Gomme</h2><p class="note">Cliquez ou glissez sur des cases pour retirer tous leurs objets. Ctrl+Z pour annuler.</p>`)}
+  P.innerHTML=h;bindOwners(P);
+  const gc=P.querySelector('#gridChk');if(gc)gc.addEventListener('change',()=>toggleGrid(gc.checked));
+  const rc=P.querySelector('#roadChk');if(rc)rc.addEventListener('change',()=>{S.autoRoad=rc.checked;try{localStorage.setItem('bb_autoroad',S.autoRoad?'1':'0')}catch(e){}});
+  P.querySelectorAll('[data-tg]').forEach(b=>b.addEventListener('click',()=>{S.tileGroup=b.dataset.tg;renderTool()}));
+  P.querySelectorAll('[data-og]').forEach(b=>b.addEventListener('click',()=>{S.objGroup=b.dataset.og;renderTool()}));
+  P.querySelectorAll('[data-ot]').forEach(b=>b.addEventListener('click',()=>{S.objType=+b.dataset.ot;renderTool()}));
+  const of=P.querySelector('#ofilter');if(of)of.addEventListener('input',()=>{S.objFilter=of.value;const pos=of.selectionStart;renderTool();const n=document.getElementById('ofilter');n.focus();n.setSelectionRange(pos,pos)});
+  const br=P.querySelector('#brush');if(br)br.addEventListener('change',()=>S.brush=+br.value);
+  const tr=P.querySelector('#trand');if(tr)tr.addEventListener('change',()=>S.tileRandom=tr.checked);
+  const tiles=P.querySelector('#tiles');if(tiles){for(const v of TILE_GROUPS[S.tileGroup]){tiles.appendChild(tileButton(v,v,S.tile===v,()=>{S.tile=v;renderTool()}))}}
+  const roads=P.querySelector('#roads');if(roads){roads.appendChild(tileButton(null,(EN?"None":'Aucune'),S.road===0,()=>{S.road=0;renderTool()}));for(let i=1;i<=16;i++)roads.appendChild(tileButton('road'+i,i,S.road===i,()=>{S.road=i;renderTool()}))}
+  if(t==='select')renderSel()}
+function tileButton(v,label,pressed,on){const b=document.createElement('button');b.className='tile';b.setAttribute('aria-pressed',pressed);b.title=typeof label==='number'?(EN?"Terrain ":'Terrain ')+label:String(label);
+  const c=document.createElement('canvas');c.width=77;c.height=45;const g=c.getContext('2d');
+  if(typeof v==='number'){const[nm,fr,ov]=tileSrc(v);const base=sprite('TILES',ov?0:fr);if(!ov&&nm!=='TILES'){const s=sprite(nm,fr);if(s)g.drawImage(s.c,38-s.ox,45-s.oy)}else if(base)g.drawImage(base.c,0,0);if(ov){const s=sprite(nm,fr);if(s){g.save();g.scale(.6,.6);g.drawImage(s.c,(38/.6)-s.ox,(45/.6)-s.oy);g.restore()}}}
+  else if(typeof v==='string'&&v.startsWith('road')){const base=sprite('TILES',0);if(base)g.drawImage(base.c,0,0);const s=sprite('roads',+v.slice(4)-1);if(s)g.drawImage(s.c,38-s.ox,45-s.oy)}
+  const sp=document.createElement('span');sp.textContent=label;b.append(c,sp);b.addEventListener('click',on);return b}
+function toggleGrid(v){S.grid=v===undefined?!S.grid:v;try{localStorage.setItem('bb_grid',S.grid?'1':'0')}catch(e){}const c=document.getElementById('gridChk');if(c)c.checked=S.grid;draw()}
+const gridHTML=()=>(EN?`<label class="row"><input type="checkbox" id="gridChk" ${S.grid?'checked':''}> Placement grid <kbd style="margin-left:auto">G</kbd></label><p class="note">Green: free space. Red: tile already occupied (building, tree) or water.</p>`:`<label class="row"><input type="checkbox" id="gridChk" ${S.grid?'checked':''}> Damier de pose <kbd style="margin-left:auto">G</kbd></label><p class="note">Vert : place libre. Rouge : case déjà occupée (bâtiment, arbre) ou en eau.</p>`);
+function kitSummary(){const st=[0,1,2,3].map(p=>{const f=S.map.objs.find(o=>o&&OT(o)===98&&OW(o)===p);return(EN?`<div class="prow"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:${PCOL[p]}"></span><span>${PLAYER_NAMES[p]}</span><span class="stat">${f?OX(f)+', '+OY(f):'not placed'}</span>${f?`<button class="btn" data-goto="${OX(f)},${OY(f)}">Show</button>`:'<span></span>'}</div>`:`<div class="prow"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:${PCOL[p]}"></span><span>${PLAYER_NAMES[p]}</span><span class="stat">${f?OX(f)+', '+OY(f):'non placé'}</span>${f?`<button class="btn" data-goto="${OX(f)},${OY(f)}">Voir</button>`:'<span></span>'}</div>`)}).join('');
+  setTimeout(()=>document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>{const[x,y]=b.dataset.goto.split(',').map(Number);centerOn(x,y,0.6);draw()}),0);return`<div class="players">${st}</div>`}
+function renderSel(){const box=document.getElementById('selBox');if(!box)return;const s=S.sel,o=s!=null&&S.map.objs[s];
+  if(!o){box.innerHTML=(EN?"<p class=\"note\">No object selected.</p>":'<p class="note">Aucun objet sélectionné.</p>');return}
+  box.innerHTML=(EN?`<div class="field"><label>Type</label><span>${esc(tn(vt(o)))} <small style="font-family:var(--f-mono);color:var(--muted)">#${OT(o)}</small></span></div>
+   <div class="field"><label>Tile</label><span style="font-family:var(--f-mono)">${OX(o)}, ${OY(o)}</span></div><div class="field"><label>Slot</label><span style="font-family:var(--f-mono)">${s}</span></div>
+   <h3>Owner</h3><div class="owners">${PLAYER_NAMES.map((n,i)=>`<button class="owner" data-so="${i}" aria-pressed="${OW(o)===i}"><span class="dot" style="background:${PCOL[i]}"></span>${i<4?'P'+(i+1):'Neutral'}</button>`).join('')}</div>
+   <div class="row"><button class="btn" id="selDel">Delete</button></div>`:`<div class="field"><label>Type</label><span>${esc(tn(vt(o)))} <small style="font-family:var(--f-mono);color:var(--muted)">#${OT(o)}</small></span></div>
+   <div class="field"><label>Case</label><span style="font-family:var(--f-mono)">${OX(o)}, ${OY(o)}</span></div><div class="field"><label>Emplacement</label><span style="font-family:var(--f-mono)">${s}</span></div>
+   <h3>Propriétaire</h3><div class="owners">${PLAYER_NAMES.map((n,i)=>`<button class="owner" data-so="${i}" aria-pressed="${OW(o)===i}"><span class="dot" style="background:${PCOL[i]}"></span>${i<4?'J'+(i+1):'Neutre'}</button>`).join('')}</div>
+   <div class="row"><button class="btn" id="selDel">Supprimer</button></div>`);
+  box.querySelectorAll('[data-so]').forEach(b=>b.addEventListener('click',()=>{begin();touchObj(s);setOwner(o,+b.dataset.so);commit();renderSel();draw()}));
+  box.querySelector('#selDel').addEventListener('click',()=>{begin();removeObject(s);rebuildIndex();commit();renderSel();draw()})}
+function renderMap(){const P=document.getElementById('paneMap'),m=S.map;
+  P.innerHTML=(EN?`<h2>Map settings</h2>
+  <div class="field"><label for="mName">Name</label><input id="mName" maxlength="63" value="${esc(cstr(m.nameRaw,0,64))}"></div>
+  <div class="field"><label for="mTech">Technology</label><select id="mTech">${[1,2,3,4,5].map(n=>`<option ${m.tail[0]===n?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div class="field"><label for="mMusic">Music</label><select id="mMusic">${[...Array(9)].map((_,n)=>`<option value="${n}" ${m.tail[4]===n?'selected':''}>Track ${n}</option>`).join('')}</select></div>
+  <div class="field"><label for="mSeason">Season (preview)</label><select id="mSeason">${Object.entries(SEASONS).map(([k,v])=>`<option value="${k}" ${S.season===k?'selected':''}>${v}</option>`).join('')}</select></div>
+  <p class="note">The season is not saved in the map: the game picks it itself. This setting only changes the preview.</p>
+  <h2>Objectives</h2>
+  <label class="row"><input type="radio" name="vic" value="skirmish" ${S.victory==='skirmish'?'checked':''}> Skirmish: player 1 wins when no opponent has any villagers left, and loses when they have none left. In a network game, the module replaces this rule with its own (versus: last village standing; coop: shared victory and defeat).</label>
+  <label class="row"><input type="radio" name="vic" value="none" ${S.victory==='none'?'checked':''}> None: free play, no ending</label>
+  <label class="row"><input type="radio" name="vic" value="keep" ${S.victory==='keep'?'checked':''}> Keep the scripts of the open map</label>
+  <p class="note">Opponents detected: ${activePlayers(m).filter(p=>p).map(p=>PLAYER_NAMES[p]).join(', ')||'none yet (place starting points)'}.</p>`:`<h2>Réglages de la carte</h2>
+  <div class="field"><label for="mName">Nom</label><input id="mName" maxlength="63" value="${esc(cstr(m.nameRaw,0,64))}"></div>
+  <div class="field"><label for="mTech">Technologie</label><select id="mTech">${[1,2,3,4,5].map(n=>`<option ${m.tail[0]===n?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div class="field"><label for="mMusic">Musique</label><select id="mMusic">${[...Array(9)].map((_,n)=>`<option value="${n}" ${m.tail[4]===n?'selected':''}>Piste ${n}</option>`).join('')}</select></div>
+  <div class="field"><label for="mSeason">Saison (aperçu)</label><select id="mSeason">${Object.entries(SEASONS).map(([k,v])=>`<option value="${k}" ${S.season===k?'selected':''}>${v}</option>`).join('')}</select></div>
+  <p class="note">La saison n'est pas enregistrée dans la carte : le jeu la choisit lui-même. Ce réglage change seulement l'aperçu.</p>
+  <h2>Objectifs</h2>
+  <label class="row"><input type="radio" name="vic" value="skirmish" ${S.victory==='skirmish'?'checked':''}> Escarmouche : le joueur 1 gagne quand aucun adversaire n'a plus de villageois, et perd s'il n'en a plus. En partie réseau, le module remplace cette règle par la sienne (versus : dernier village debout ; coop : victoire et défaite communes).</label>
+  <label class="row"><input type="radio" name="vic" value="none" ${S.victory==='none'?'checked':''}> Aucun : partie libre, sans fin</label>
+  <label class="row"><input type="radio" name="vic" value="keep" ${S.victory==='keep'?'checked':''}> Garder les scripts de la carte ouverte</label>
+  <p class="note">Adversaires détectés : ${activePlayers(m).filter(p=>p).map(p=>PLAYER_NAMES[p]).join(', ')||'aucun pour l\'instant (placez des points de départ)'}.</p>`);
+  P.querySelector('#mName').addEventListener('change',e=>{setName(m,e.target.value);S.dirty=true;updateLabel()});
+  P.querySelector('#mTech').addEventListener('change',e=>{m.tail[0]=+e.target.value;S.dirty=true});
+  P.querySelector('#mMusic').addEventListener('change',e=>{m.tail[4]=+e.target.value;S.dirty=true});
+  P.querySelector('#mSeason').addEventListener('change',e=>{S.season=e.target.value;S.cache.clear();avgCol.clear();drawMini();renderTool();draw()});
+  P.querySelectorAll('[name=vic]').forEach(r=>r.addEventListener('change',()=>{S.victory=r.value;S.dirty=true}))}
+function renderPlayers(){const P=document.getElementById('panePlayers'),m=S.map;
+  const counts=p=>{let v=0,b=0;m.objs.forEach(o=>{if(o&&OW(o)===p){if(OT(o)===103)v++;else if(!FOOT[OT(o)]||FOOT[OT(o)].length>1)b++}});return[v,b]};
+  P.innerHTML=(EN?`<h2>Players</h2><p class="note">In single player, only player 1 is human. In a network game, the module itself decides who is human or computer from the game settings: the “Human” box is then only used in single player.</p><div class="players">${[0,1,2,3,4].map(p=>{const[v,b]=counts(p);
+    return`<div class="prow"><span class="dot" style="width:12px;height:12px;border-radius:50%;background:${PCOL[p]}"></span><span><b>${PLAYER_NAMES[p]}</b><br><span class="stat">${v} villagers · ${b} others</span></span>
+    <label class="stat"><input type="checkbox" data-hum="${p}" ${u32(m.players[p],0x44)===1?'checked':''} ${p===4?'disabled':''}> Human</label>
+    <label class="stat">Gold <input type="number" min="0" max="999999" step="500" data-gold="${p}" value="${i32(m.players[p],0x4a)}"></label></div>`}).join('')}</div>`:`<h2>Joueurs</h2><p class="note">En solo, seul le joueur 1 est humain. En partie réseau, le module choisit lui-même qui est humain ou ordinateur selon les réglages de la partie : la case « Humain » ne sert alors qu'en solo.</p><div class="players">${[0,1,2,3,4].map(p=>{const[v,b]=counts(p);
+    return`<div class="prow"><span class="dot" style="width:12px;height:12px;border-radius:50%;background:${PCOL[p]}"></span><span><b>${PLAYER_NAMES[p]}</b><br><span class="stat">${v} villageois · ${b} autres</span></span>
+    <label class="stat"><input type="checkbox" data-hum="${p}" ${u32(m.players[p],0x44)===1?'checked':''} ${p===4?'disabled':''}> Humain</label>
+    <label class="stat">Or <input type="number" min="0" max="999999" step="500" data-gold="${p}" value="${i32(m.players[p],0x4a)}"></label></div>`}).join('')}</div>`);
+  P.querySelectorAll('[data-hum]').forEach(c=>c.addEventListener('change',()=>{w32(m.players[+c.dataset.hum],0x44,c.checked?1:0);S.dirty=true}));
+  P.querySelectorAll('[data-gold]').forEach(c=>c.addEventListener('change',()=>{w32(m.players[+c.dataset.gold],0x4a,Math.max(0,Math.min(999999,+c.value|0))>>>0);S.dirty=true}))}
+
+// ---------------------------------------------------------------- boutons, glisser-déposer
+const fileIn=document.getElementById('fileIn');fileIn.addEventListener('change',()=>takeFiles(fileIn.files));
+const drop=document.getElementById('drop');
+for(const ev of['dragenter','dragover'])document.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('over')});
+document.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files.length)takeFiles(e.dataTransfer.files)});
+// carte modifiée et pas encore enregistrée : demander avant de la remplacer
+function guard(then){if(!S.dirty){then();return}const md=document.createElement('div');md.className='modal';
+  md.innerHTML=(EN?`<div class="card"><h2>Unsaved map</h2><p class="note">Changes to “${esc(cstr(S.map.nameRaw,0,64)||'Untitled')}” will be lost.</p><div class="row"><button class="btn" id="gdSave">Save first</button><span class="spacer"></span><button class="btn" id="gdNo">Cancel</button><button class="btn primary" id="gdGo">Continue without saving</button></div></div>`:`<div class="card"><h2>Carte non enregistrée</h2><p class="note">Les modifications de « ${esc(cstr(S.map.nameRaw,0,64)||'Sans nom')} » seront perdues.</p><div class="row"><button class="btn" id="gdSave">Enregistrer d'abord</button><span class="spacer"></span><button class="btn" id="gdNo">Annuler</button><button class="btn primary" id="gdGo">Continuer sans enregistrer</button></div></div>`);
+  document.body.appendChild(md);md.querySelector('#gdNo').onclick=()=>md.remove();md.querySelector('#gdGo').onclick=()=>{md.remove();then()};
+  md.querySelector('#gdSave').onclick=()=>{md.remove();document.getElementById('bSave').click()}}
+document.getElementById('bNew').onclick=()=>guard(newMap);
+document.getElementById('bOpen').onclick=()=>guard(openPicker);
+document.getElementById('bUndo').onclick=()=>undo();
+document.getElementById('bSave').onclick=()=>{document.getElementById('saveName').value=S.fileName;renderSaveChecks();document.getElementById('saveModal').hidden=false};
+document.getElementById('bCheck').onclick=()=>openCheck();
+document.getElementById('bSaveClose').onclick=()=>document.getElementById('saveModal').hidden=true;
+document.getElementById('bLang').onclick=()=>{
+  if(S.map&&!confirm(EN?'Switch to French? The page reloads: save your map first, then reopen the game files.':'Passer en anglais ? La page est rechargée : enregistrez d\'abord votre carte, puis rouvrez les fichiers du jeu.'))return;
+  try{localStorage.setItem('bb_lang',EN?'fr':'en')}catch(e){}location.reload()};
+document.getElementById('bSaveMis').onclick=saveMis;
+document.getElementById('bSaveDir').onclick=()=>saveDir(false);document.getElementById('bSaveDirOther').onclick=()=>saveDir(true);
+if(!FSA){document.getElementById('dirRow').hidden=true;document.getElementById('dirNote').textContent=(EN?"This browser cannot save directly into a folder: with Edge or Chrome, the Workshop can put the map in the game's maps folder.":"Ce navigateur ne permet pas d'enregistrer directement dans un dossier : avec Edge ou Chrome, l'Atelier peut ranger la carte dans le dossier cartes du jeu.");}document.getElementById('bSaveSav').onclick=saveSav;
+function openPicker(){const md=document.createElement('div');md.className='modal';
+  md.innerHTML=(EN?`<div class="card"><h2>Open a map</h2><p class="note">A campaign mission (opened read-only: the original is never modified), a .MIS file or a .sav saved game.</p><select class="full" id="opSel" size="8">${S.missionMaps.map((x,i)=>`<option value="${i}">${esc(x.name)} — ${esc(cstr(x.m.nameRaw,0,64))}</option>`).join('')}</select>
+  <div class="row"><button class="btn primary" id="opGo">Open the mission</button><label class="btn" for="opFile">.MIS file…</label><input type="file" id="opFile" accept=".mis,.MIS,.sav,.SAV" hidden><span class="spacer"></span><button class="btn" id="opX">Close</button></div></div>`:`<div class="card"><h2>Ouvrir une carte</h2><p class="note">Une mission de la campagne (ouverte en lecture : l'original n'est jamais modifié), un fichier .MIS ou une sauvegarde .sav.</p><select class="full" id="opSel" size="8">${S.missionMaps.map((x,i)=>`<option value="${i}">${esc(x.name)} — ${esc(cstr(x.m.nameRaw,0,64))}</option>`).join('')}</select>
+  <div class="row"><button class="btn primary" id="opGo">Ouvrir la mission</button><label class="btn" for="opFile">Fichier .MIS…</label><input type="file" id="opFile" accept=".mis,.MIS,.sav,.SAV" hidden><span class="spacer"></span><button class="btn" id="opX">Fermer</button></div></div>`);
+  document.body.appendChild(md);md.querySelector('#opSel').selectedIndex=0;
+  md.querySelector('#opGo').onclick=()=>{const x=S.missionMaps[+md.querySelector('#opSel').value];openMap(cloneMap(x.m),x.name);md.remove()};
+  md.querySelector('#opFile').onchange=async e=>{const f=e.target.files[0];if(f){try{openMap(loadMIS(new Uint8Array(await f.arrayBuffer())),f.name)}catch(err){toast((EN?"Cannot open: ":'Impossible d\'ouvrir : ')+err.message)}}md.remove()};
+  md.querySelector('#opX').onclick=()=>md.remove()}
+let tt=0;function toast(s){const t=document.getElementById('toast');t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
+window.addEventListener('resize',resize);resize();initDownloads();
+// ---------------------------------------------------------------- générateur de cartes symétriques
+// 2 ou 4 joueurs : un quart de carte (96 × 96) est dessiné puis reflété selon les deux axes.
+// 3 joueurs : ce quart est rendu symétrique selon sa diagonale, puis réparti en 3 secteurs de 120°
+//   (rotation autour du centre) : relief, chemins et distances identiques ; carte symétrique gauche-droite.
+// Camps : un seul plan, reflété selon le coin de chaque joueur (le plan entier est symétrique ; seules
+//   les images des bâtiments gardent leur sens). Règles du jeu : case franchissable = bit 0x4 de la table
+//   des tuiles (0x6A9092) ; eau, forêt, rochers et leurs bordures ne le sont pas. Bordures : 16 tuiles
+//   par famille (eau 11, forêt 202, rochers 98), même motif.
+const G_LAND=0,G_WATER=1,G_FOREST=2,G_ROCK=3,G_MEADOW=4,G_DIRT=5,G_SAND=6;   // 4 à 6 : sols franchissables
+// sols relevés dans les missions : prairie fleurie 53–58 (bordure 81), terre battue 131 (bordure 115), sable 79 (bordure 63) — même motif de 16 bordures
+const G_INNER={1:[6,7],2:[200,201],3:[227,228,229,230,231],4:[53,54,55,56,57,58],5:[131],6:[79]},G_RIM={1:11,2:202,3:98,4:81,5:115,6:63};
+const G_WALK=new Set([0,1,2,3,4,5,8,9,39,40,41,42,43,44,45,46,47,48,53,54,55,56,57,58,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,
+  81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,222,223,224]);
+const GEN_BUILD=[[69,(EN?"Builders guild":'Guilde des bâtisseurs'),1,2],[2,(EN?"Hut":'Hutte'),3,10],[207,(EN?"Footmen guild":'Guilde des fantassins'),1,2],[145,(EN?"Archers guild":'Guilde des archers'),0,2],[152,(EN?"Knights guild":'Guilde des chevaliers'),0,1],
+  [86,(EN?"Wizards guild":'Guilde des sorciers'),0,1],[47,(EN?"Well":'Puits'),1,3],[53,(EN?"Bakery":'Boulangerie'),1,2],[51,(EN?"Farm":'Ferme'),0,3],[54,(EN?"Brewery":'Brasserie'),0,2],[1,(EN?"Church":'Église'),1,1],[157,(EN?"Stables":'Écuries'),0,1],
+  [154,(EN?"Prison":'Prison'),0,1],[221,(EN?"Lookout post":'Poste de guet'),0,4],[75,(EN?"Tower":'Tour'),0,4]];
+const GEN_UNITS=[[2001,(EN?"Peasants (men and women)":'Paysans (hommes et femmes)'),12,40],[2004,(EN?"Builders":'Bâtisseurs'),0,10],[2006,(EN?"Guards":'Gardes'),0,10],[2007,(EN?"Footmen":'Fantassins'),0,10],[2019,(EN?"Archers":'Archers'),0,10],[2008,(EN?"Knights":'Chevaliers'),0,10]];
+const GEN_STYLES={plaine:(EN?"Open plain":'Plaine ouverte'),campagne:(EN?"Countryside (meadows, dirt, groves)":'Campagne (prairies, terre, bosquets)'),iles:(EN?"Islands linked by causeways":'Îles reliées par des chaussées'),archipel:(EN?"Archipelago (strings of islets)":'Archipel (chapelets d\'îlots)'),foret:(EN?"Forest with clearings and paths":'Forêt avec clairières et chemins'),riviere:(EN?"Rivers and fords":'Rivières et gués'),lacs:(EN?"Lakes and marshes":'Lacs et marais'),desert:(EN?"Desert and oases":'Désert et oasis'),canyon:(EN?"Canyon (valleys in the rock)":'Canyon (vallées dans la roche)'),passage:(EN?"Valleys and narrow passes":'Vallées et passages étroits'),labyrinthe:(EN?"Rock maze":'Labyrinthe de rochers'),hasard:(EN?"Random":'Au hasard')};
+const GEN_CENTER={pierres:(EN?"Pagan stones":'Pierres païennes'),fontaine:(EN?"Fountain of youth":'Fontaine de jouvence'),autel:(EN?"Dark altar":'Autel noir'),lac:(EN?"Lake":'Lac'),mont:(EN?"Rocky massif":'Massif rocheux'),bois:(EN?"Grove":'Bosquet'),libre:(EN?"Nothing (open space)":'Rien (place libre)')};
+const GEN_DEF={name:(EN?"Generated map":'Carte generee'),style:'plaine',players:4,sym:'',ally:60,seed:1,gap:120,clear:3,pass:5,center:'pierres',roads:true,water:1,rock:1,forest:1,trees:2,apples:4,flowers:1,meadow:1,dirt:1,sand:0,
+  creatures:0,creatureType:2123,hives:0,graves:0,mushrooms:0,traps:0,loot:0,gold:8000,tech:5,pen:4,chickens:0,b:{},u:{}};
+for(const[t,,d]of GEN_BUILD)GEN_DEF.b[t]=d;for(const[t,,d]of GEN_UNITS)GEN_DEF.u[t]=d;
+// cimetière complet de la mission 5 (crypte, tombes, croix, clôture ouverte à gauche et en bas)
+const GEN_CEMETERY=[[219,-4,2],[57,-2,2],[57,-2,3],[57,-3,2],[219,-4,4],[57,-3,3],[219,-4,5],[219,-3,5],[219,-2,5],[219,-1,5],[57,0,3],[57,0,2],[190,-2,1],[190,-3,-2],[191,0,0],[190,0,-2],[219,1,5],[219,2,5],[219,3,5],[219,3,4],[57,1,-3],[57,1,-2],[57,-3,-3],[219,3,3],[219,3,2],[219,3,1],[219,3,0],[219,3,-1],[219,3,-2],[219,3,-3],[219,3,-4],[219,2,-4],[219,1,-4],[219,0,-4],[219,-1,-4],[219,-2,-4],[219,-3,-4],[219,-4,-4],[219,-4,-3],[219,-4,-2],[219,-4,1]];
+// petit cimetière (sans clôture), quand la place manque
+const GEN_CEMETERY_SMALL=GEN_CEMETERY.filter(([t,dx,dy])=>t!==219&&dy<=3);
+const GC=95.5, VAR=[[1,1],[-1,1],[1,-1],[-1,-1]];   // reflets du plan de camp : aucun, gauche-droite, haut-bas, les deux
+
+function genRng(seed){let a=(seed>>>0)||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function genFoot(t){const p=BPAT[t];if(p)return p.map(([dx,dy])=>[dx,dy]);const f=t===226?[[0,0]]:FOOT[t];return f&&f.length?f.map(a=>a.slice()):[[0,0]]}
+
+// --- plan d'un camp, calculé d'un coup dans ses 4 versions reflétées (chacune doit être valide)
+function genCamp(o){
+  const K=(x,y)=>x+','+y,res=VAR.map(()=>new Set()),occ=VAR.map(()=>new Set()),items=VAR.map(()=>[]),fail=[];
+  const mir=(v,x,y)=>[VAR[v][0]*x,VAR[v][1]*y];
+  const resAll=(x,y)=>{for(let v=0;v<4;v++){const[a,b]=mir(v,x,y);res[v].add(K(a,b))}};
+  const addAll=it=>{for(let v=0;v<4;v++){const[a,b]=mir(v,it.dx,it.dy);items[v].push({...it,dx:a,dy:b});occ[v].add(K(a,b))}};
+  const freeAll=(x,y)=>{for(let v=0;v<4;v++){const[a,b]=mir(v,x,y);if(res[v].has(K(a,b)))return false}return true};
+  for(const it of(S.kit||[]).filter(it=>OT(it.o)!==103)){addAll({t:OT(it.o),dx:it.dx,dy:it.dy,tpl:it.o});resAll(it.dx,it.dy)}
+  for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++)resAll(x,y);
+  const roads=[];for(let i=-4;i<=4;i++)roads.push([i,-4],[i,4],[-4,i],[4,i]);
+  const roadSet=new Set(roads.map(([x,y])=>K(x,y)));for(const[x,y]of roads)resAll(x,y);
+  // bâtiment : sa boîte est reflétée, son image ne l'est pas -> ancre propre à chaque version
+  const anchors=(t,x,y)=>{const F=genFoot(t),xs=F.map(f=>f[0]),ys=F.map(f=>f[1]),fx0=Math.min(...xs),fx1=Math.max(...xs),fy0=Math.min(...ys),fy1=Math.max(...ys);
+    return VAR.map(([sx,sy])=>[(sx>0?x+fx0:-(x+fx1))-fx0,(sy>0?y+fy0:-(y+fy1))-fy0])};
+  const fits=(t,x,y)=>anchors(t,x,y).every(([ax,ay],v)=>{
+    for(const[dx,dy]of genFoot(t))for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)if(res[v].has(K(ax+dx+a,ay+dy+b)))return false;
+    for(const[dx,dy]of(DOOR[t]||[])){const k=K(ax+dx,ay+dy);if(res[v].has(k)&&!roadSet.has(k))return false}return true});
+  const list=[];for(const[t]of GEN_BUILD)for(let n=0;n<(o.b[t]|0);n++)list.push(t);
+  list.sort((a,b)=>genFoot(b).length-genFoot(a).length);
+  let ang0=0;
+  for(const t of list){let done=false;
+    for(let r=7;r<=34&&!done;r++){const ring=[];for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(Math.max(Math.abs(x),Math.abs(y))===r)ring.push([x,y]);
+      const ang=([x,y])=>((Math.atan2(y,x)-ang0+7*Math.PI)%(2*Math.PI));ring.sort((a,b)=>ang(a)-ang(b));
+      for(const[x,y]of ring){if(!fits(t,x,y))continue;
+        anchors(t,x,y).forEach(([ax,ay],v)=>{for(const[dx,dy]of genFoot(t))res[v].add(K(ax+dx,ay+dy));for(const[dx,dy]of(DOOR[t]||[]))res[v].add(K(ax+dx,ay+dy));
+          items[v].push({t,dx:ax,dy:ay,building:true})});
+        ang0=Math.atan2(y,x)+2.4;done=true;break}}
+    if(!done)fail.push(t)}
+  // enclos : boîte reflétée, porte toujours du côté du village
+  if(o.pen>0){const k=o.pen<=4?3:5;let done=false;
+    for(let r=9;r<=34&&!done;r++)for(const[x,y]of[[r,-r],[-r,r],[r,r],[-r,-r],[r,0],[0,r],[-r,0],[0,-r]]){
+      let ok=true;for(let a=-1;a<=k+2&&ok;a++)for(let b=-1;b<=k+2;b++)if(!freeAll(x+a,y+b)){ok=false;break}
+      if(!ok)continue;
+      const gate=K(x+((k+1)>>1),y>0?y:y+k+1);
+      for(let a=0;a<=k+1;a++)for(let b=0;b<=k+1;b++)if((a===0||b===0||a===k+1||b===k+1)&&K(x+a,y+b)!==gate)addAll({t:129,dx:x+a,dy:y+b});
+      for(let a=-1;a<=k+2;a++)for(let b=-1;b<=k+2;b++)resAll(x+a,y+b);
+      const spots=[];for(let b=1;b<=k;b+=2)for(let a=1;a<=k;a+=2)spots.push([x+a,y+b]);for(let b=1;b<=k;b++)for(let a=1;a<=k;a++)if(!spots.some(s=>s[0]===x+a&&s[1]===y+b))spots.push([x+a,y+b]);
+      for(let n=0;n<Math.min(o.pen,spots.length);n++)addAll({t:110,dx:spots[n][0],dy:spots[n][1]});done=true;break}
+    if(!done)fail.push(110)}
+  // habitants : sur la place puis autour, aux mêmes cases (reflétées) dans chaque version
+  const units=[];for(const[t]of GEN_UNITS)for(let n=0;n<(o.u[t]|0);n++)units.push(t===2001&&n%2?2002:t);for(let n=0;n<o.chickens;n++)units.push(111);
+  const spots=[];for(let r=1;r<=16;r++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(Math.max(Math.abs(x),Math.abs(y))===r)spots.push([x,y]);
+  let si=0;
+  for(const t of units){let ok=false;
+    while(si<spots.length){const[x,y]=spots[si++];const plaza=Math.max(Math.abs(x),Math.abs(y))<=3;
+      let free=true;for(let v=0;v<4&&free;v++){const[a,b]=mir(v,x,y);if(occ[v].has(K(a,b))||(!plaza&&res[v].has(K(a,b))))free=false}
+      if(!free)continue;addAll({t,dx:x,dy:y});if(!plaza)resAll(x,y);ok=true;break}
+    if(!ok){fail.push(t);break}}
+  const box=v=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const k of res[v]){const[x,y]=k.split(',').map(Number);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}return[x0-3,x1+3,y0-3,y1+3]};
+  return{v:VAR.map((_,v)=>({items:items[v],roads,box:box(v)})),fail}}
+
+// --- transformations exactes de la grille 192 × 192 (et leur partie linéaire, pour les décalages)
+const TF={I:(x,y)=>[x,y],MX:(x,y)=>[N-1-x,y],MY:(x,y)=>[x,N-1-y],MXY:(x,y)=>[N-1-x,N-1-y],D:(x,y)=>[y,x],A:(x,y)=>[N-1-y,N-1-x],R:(x,y)=>[N-1-y,x],R3:(x,y)=>[y,N-1-x]};
+const TM={I:[1,0,0,1],MX:[-1,0,0,1],MY:[1,0,0,-1],MXY:[-1,0,0,-1],D:[0,1,1,0],A:[0,-1,-1,0],R:[0,-1,1,0],R3:[0,1,-1,0]};
+const G_D4=['I','MX','MY','MXY','D','A','R','R3'];
+// symétries proposées selon le nombre de joueurs (la première est celle par défaut)
+const GEN_SYM={2:{point:(EN?"Opposite corners (point symmetry)":'Coins opposés (symétrie centrale)'),face:(EN?"Face to face (left against right)":'Face à face (gauche contre droite)'),diagonale:(EN?"Diagonal (opposite corners, mirrored along the diagonal)":'Diagonale (coins opposés, reflet selon la diagonale)')},
+  3:{triangle:(EN?"Triangle (left-right mirror)":'Triangle (reflet gauche-droite)'),tourbillon:(EN?"Whirl (rotation, no mirror)":'Tourbillon (rotation, sans reflet)')},
+  4:{miroir:(EN?"Mirrors (camps in the 4 corners)":'Miroirs (camps aux 4 coins)'),moulinet:(EN?"Pinwheel (quarter-turn rotation)":'Moulinet (rotation d\'un quart de tour)'),losange:(EN?"Diamond (camps at the middle of the edges)":'Losange (camps au milieu des bords)')}};
+// équipes (4 joueurs) : quels joueurs sont alliés ; les alliés démarrent côte à côte
+const GEN_TEAMS={aucune:(EN?"None (every player for themselves)":'Aucune (chacun pour soi)'),'12':(EN?"Players 1 and 2 against 3 and 4":'Joueurs 1 et 2 contre 3 et 4'),'13':(EN?"Players 1 and 3 against 2 and 4":'Joueurs 1 et 3 contre 2 et 4'),'14':(EN?"Players 1 and 4 against 2 and 3":'Joueurs 1 et 4 contre 2 et 3')};
+function genTeamsOf(o){if(o.players!==4)return null;const t=o.teams||(o.sym==='equipes'?'13':'');return t==='12'||t==='13'||t==='14'?t:null}
+function genSymBase(o){const t=GEN_SYM[o.players]||GEN_SYM[4];return t[o.sym]?o.sym:Object.keys(t)[0]}
+function genSymOf(o){return genTeamsOf(o)?'equipes':genSymBase(o)}
+function genSymLabel(np,sym){return sym==='equipes'?(EN?"Teams, allies side by side":'Équipes, alliés côte à côte'):(GEN_SYM[np]||{})[sym]||sym}
+// secteurs autour du centre : chacun reçoit le quart dessiné (déformé en angle si le secteur n'est pas de 90°)
+function genSecs(S){const n=S.length,w=d=>{while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
+  return S.map((s,k)=>{const p=S[(k+n-1)%n],q=S[(k+1)%n];let hl=Math.abs(w(s.th-p.th))/2,hr=Math.abs(w(q.th-s.th))/2;if(n===2)hl=hr=Math.PI/2;
+    return{th:s.th,r:s.r,hl,hr,rl:(s.r+p.r)/2,rr:(s.r+q.r)/2}})}
+function genWrap(d){while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d}
+// case de la carte → secteur k et position (rayon r2, angle t2) dans le quart dessiné
+function genSecInv(L,x,y){const S=L.secs,dx=x-GC,dy=y-GC,r=Math.hypot(dx,dy),th=Math.atan2(dy,dx);let k=-1,d=0,best=1e9,kb=0,db=0;
+  for(let i=0;i<S.length;i++){const e=genWrap(th-S[i].th),s=S[i];if((e>=0&&e<=s.hr+1e-9)||(e<0&&-e<=s.hl+1e-9)){k=i;d=e;break}
+    const ex=e>=0?e-s.hr:-e-s.hl;if(ex<best){best=ex;kb=i;db=e>=0?s.hr:-s.hl}}
+  if(k<0){k=kb;d=db}const s=S[k],f=d>=0?d/s.hr:-d/s.hl,rk=s.r+(d>=0?s.rr-s.r:s.rl-s.r)*Math.min(1,f);
+  return{k,r2:r*L.R/rk,t2:-3*Math.PI/4+(d>=0?d/s.hr:d/s.hl)*Math.PI/4}}
+// position (r2, t2) du quart dessiné → case du secteur k
+function genSecFwd(L,k,r2,t2){const s=L.secs[k],f=Math.max(-1,Math.min(1,(t2+3*Math.PI/4)/(Math.PI/4))),d=f>=0?f*s.hr:f*s.hl,
+  rk=s.r+(f>=0?s.rr-s.r:s.rl-s.r)*Math.abs(f),r=r2*rk/L.R,th=s.th+d;
+  return[Math.max(0,Math.min(N-1,Math.round(GC+r*Math.cos(th)))),Math.max(0,Math.min(N-1,Math.round(GC+r*Math.sin(th))))]}
+
+// --- position des camps : distance entre villages voisins réglable ; disposition selon la symétrie choisie
+function genSites(o,camp){
+  const sym=genSymOf(o);
+  const b=camp.v[0].box,bcx=(b[0]+b[1])/2,bcy=(b[2]+b[3])/2,hw=(b[1]-b[0])/2,hh=(b[3]-b[2])/2,rc=Math.hypot(hw,hh)+o.clear;
+  const S2=Math.SQRT2;let sites,note='';
+  const lim=(v,lo,hi)=>{if(v>hi){note=(EN?"Distance reduced to the maximum possible.":'Écart réduit au maximum possible.');v=hi}if(v<lo){note=(EN?"Distance increased to the minimum possible.":'Écart augmenté au minimum possible.');v=lo}return v};
+  if(o.players===3){
+    // Distances à pied (8 directions, pas diagonal = √2) toutes égales à D : entre chaque paire de villages et
+    // de chaque village au centre (0,586 D). Haut (0, −0,586 D), bas (±D/2, +0,207 D).
+    const k1=Math.SQRT2-1;let D=o.gap;
+    const fa=0.5+k1*(1-0.5-k1/2)/(1+k1),fc=(1-k1/2)-fa;          // a = 0,586 D, c = 0,207 D
+    const dlo=(rc+10)/fa,dhi=Math.min((GC-hh-4)/fa,(GC-hw-4)*2,(GC-hh-4)/fc);D=lim(D,dlo,dhi);
+    const cen=[[GC,GC-fa*D],[GC+D/2,GC+fc*D],[GC-D/2,GC+fc*D]];
+    const br=[Math.round(cen[1][0]-bcx),Math.round(cen[1][1]-bcy)];
+    // camp du haut : version reflétée dont le drapeau, vu depuis le centre, ressemble le plus à celui des camps du bas
+    const ang=Math.atan2(cen[1][1]-GC,cen[1][0]-GC),u=[-Math.cos(ang),-Math.sin(ang)],ref=[-bcx*u[0]-bcy*u[1],Math.abs(-bcx*u[1]+bcy*u[0])];
+    let tv=0,best=1e9;VAR.forEach(([sx,sy],v)=>{const ox=-sx*bcx,oy=-sy*bcy,d=(oy-ref[0])**2+(Math.abs(ox)-ref[1])**2;if(d<best-1e-9){best=d;tv=v}});
+    const tb=camp.v[tv].box,tcx=(tb[0]+tb[1])/2,tcy=(tb[2]+tb[3])/2;
+    sites=[{fx:Math.round(GC-tcx),fy:Math.max(Math.round(cen[0][1]-tcy),2-tb[2]),v:tv},{fx:br[0],fy:br[1],v:0},{fx:N-1-br[0],fy:br[1],v:1}];
+    const sect=cen.map(([x,y])=>({th:Math.atan2(y-GC,x-GC),r:Math.hypot(x-GC,y-GC)}));
+    const R4=sect[0].r,tri=sym==='triangle';
+    return{sites,sym,fam:'sector',mode:3,R:R4,rc,vc:[GC-R4/S2,GC-R4/S2],sect,secs:genSecs(sect),note,D,
+      G:tri?['I','MX']:['I'],PT:null,fold:tri?'diag':'band',arms:!tri,pairs:tri,range:[dlo,dhi]}}
+  // camps placés par les transformations de chaque joueur (reflets : plan exactement reflété ; rotations : même centre de camp)
+  const byPT=(PT,c0)=>{const f0=[Math.max(Math.round(c0[0]-bcx),2-b[0]),Math.max(Math.round(c0[1]-bcy),2-b[2])];
+    return PT.map(n=>{const M=TM[n],dir=[M[0]+M[1],M[2]+M[3]],v=VAR.findIndex(([sx,sy])=>sx===dir[0]&&sy===dir[1]);
+      if(!M[1]&&!M[2]){const[fx,fy]=TF[n](f0[0],f0[1]);return{fx,fy,v}}
+      const c=TF[n](f0[0]+bcx,f0[1]+bcy),vb=camp.v[v].box;return{fx:Math.round(c[0]-(vb[0]+vb[1])/2),fy:Math.round(c[1]-(vb[2]+vb[3])/2),v}})};
+  const hm=Math.max(hw,hh);
+  if(sym==='moulinet'){
+    // camps décalés le long du bord, comme les pales d'un moulin : écart entre voisins = 2·off + 0,83·dec
+    const k2=2*(Math.SQRT2-1),offMax=GC-hm-3,offMin=rc+3,shOf=off=>Math.max(0,Math.min(0.35*off,off-rc-3,offMax-off));
+    const gapOf=off=>2*off+k2*shOf(off);let lo=offMin,hi=offMax;
+    const want=lim(o.gap,gapOf(offMin),gapOf(offMax));for(let i=0;i<40;i++){const m=(lo+hi)/2;if(gapOf(m)<want)lo=m;else hi=m}
+    const off=(lo+hi)/2,sh=shOf(off),c0=[GC-off-sh,GC-off+sh];
+    sites=byPT(['I','R','R3','MXY'],c0);
+    return{sites,sym,fam:'quad',mode:4,rc,vc:c0,ek:Math.round((c0[0]+c0[1])/2),note,G:['I','R','MXY','R3'],PT:['I','R','R3','MXY'],fold:'band',arms:true,pairs:false,
+      range:[gapOf(offMin),gapOf(offMax)]}}
+  if(sym==='equipes'){
+    // 2 contre 2 : une équipe à gauche, l'autre à droite ; alliés séparés verticalement (o.ally),
+    // adversaires voisins en face (o.gap, distance entre villages voisins)
+    const ylo=hh+3,yhi=GC-hh-3,xhi=GC-hw-3;let an='';
+    let ey=(o.ally||60)/2;if(ey<ylo){ey=ylo;an=(EN?"Allies moved apart to the minimum possible.":'Alliés éloignés au minimum possible.')}if(ey>yhi){ey=yhi;an=(EN?"Allies moved closer to the maximum possible.":'Alliés rapprochés au maximum possible.')}
+    const xlo=Math.max(ey+6,rc+3),ex=lim(o.gap/2,xlo,xhi);if(an)note=(note?note+' ':'')+an;
+    const fx=Math.round(GC-ex-bcx),fy=Math.round(GC-ey-bcy),mx=N-1-fx,my=N-1-fy;
+    const TL={fx,fy,v:0},TR={fx:mx,fy,v:1},BL={fx,fy:my,v:2},BR={fx:mx,fy:my,v:3},tc=genTeamsOf(o)||'13';
+    // joueur 1 en haut à gauche ; son allié en bas à gauche
+    const lay={'12':[[TL,BL,TR,BR],['I','MY','MX','MXY'],[0,0,1,1]],'13':[[TL,TR,BL,BR],['I','MX','MY','MXY'],[0,1,0,1]],'14':[[TL,TR,BR,BL],['I','MX','MXY','MY'],[0,1,1,0]]}[tc];
+    sites=lay[0];
+    return{sites,sym,fam:'quad',mode:4,rc,vc:[fx+bcx,fy+bcy],note,G:['I','MX','MY','MXY'],PT:lay[1],fold:'none',pairs:false,
+      teams:lay[2],range:[2*xlo,2*xhi],allyRange:[2*ylo,2*yhi]}}
+  if(sym==='miroir'||sym==='point'){
+    const kk=o.players===4?2:2*S2,lo=(rc+10)/S2,hi=GC-hm-3;let off=lim(o.gap/kk,lo,hi);
+    const fx=Math.round(GC-off-bcx),fy=Math.round(GC-off-bcy),mx=N-1-fx,my=N-1-fy;   // plan reflété autour du drapeau : le drapeau est reflété tel quel
+    const all=[{fx,fy,v:0},{fx:mx,fy,v:1},{fx,fy:my,v:2},{fx:mx,fy:my,v:3}];   // haut-gauche, haut-droite, bas-gauche, bas-droite
+    sites=sym==='point'?[all[0],all[3]]:all;
+    return{sites,sym,fam:'quad',mode:4,rc,vc:[fx+bcx,fy+bcy],note,G:['I','MX','MY','MXY'],PT:sym==='point'?['I','MXY']:['I','MX','MY','MXY'],fold:'none',pairs:false,range:[lo*kk,hi*kk]}}
+  // secteurs exacts : losange (4 joueurs), face à face et diagonale (2 joueurs)
+  const amin=(rc+3)*S2;let a,th,PT,G,kk,amax;
+  if(sym==='losange'){kk=S2;amax=Math.min(GC-hm-3,(GC-rc-3)*S2);th=[-Math.PI/2,0,Math.PI/2,Math.PI];PT=['I','R','MXY','R3'];G=G_D4}
+  else if(sym==='face'){kk=2;amax=Math.min(GC-hw-3,(GC-rc-3)*S2);th=[Math.PI,0];PT=['I','MX'];G=['I','MX','MY','MXY']}
+  else{kk=2;amax=Math.min((GC-hm-3)*S2,(GC-rc-3)*S2);th=[-3*Math.PI/4,Math.PI/4];PT=['I','MXY'];G=['I','D','A','MXY']}
+  a=lim(o.gap/kk,amin,amax);
+  sites=byPT(PT,[GC+a*Math.cos(th[0]),GC+a*Math.sin(th[0])]);
+  const sect=th.map(t=>({th:t,r:a}));
+  return{sites,sym,fam:'sector',mode:4,R:a,rc,vc:[GC-a/S2,GC-a/S2],sect,secs:genSecs(sect),note,G,PT,fold:'diag',pairs:false,range:[amin*kk,amax*kk]}}
+
+// --- terrain d'un quart de carte (camp virtuel au centre vc, rayon rc)
+function genTerrain(o,vc,rc,rnd,mode,opt={}){
+  const useful=(x,y)=>mode!==3||Math.hypot(x-GC,y-GC)<=88;   // 3 joueurs : le coin du quart (au-delà du disque) n'est pas utilisé
+  const Q=96,q=new Uint8Array(Q*Q),keep=new Uint8Array(Q*Q),[cx,cy]=vc;
+  const W=o.pass+2,set=(x,y,v)=>{if(x>=0&&y>=0&&x<Q&&y<Q)q[y*Q+x]=v};
+  const disk=(x0,y0,r,v,wob)=>{for(let y=Math.floor(y0-r-3);y<=y0+r+3;y++)for(let x=Math.floor(x0-r-3);x<=x0+r+3;x++){const a=Math.atan2(y-y0,x-x0),rr=r+(wob?wob*Math.sin(3*a+x0)+wob*0.6*Math.sin(5*a+y0):0);if(Math.hypot(x-x0,y-y0)<=rr)set(x,y,v)}};
+  const band=(pts,w,v,mark)=>{for(let i=0;i+1<pts.length;i++){const[x0,y0]=pts[i],[x1,y1]=pts[i+1],L=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)*2));
+    for(let s=0;s<=L;s++){const x=x0+(x1-x0)*s/L,y=y0+(y1-y0)*s/L;for(let yy=Math.floor(y-w);yy<=y+w;yy++)for(let xx=Math.floor(x-w);xx<=x+w;xx++)if(Math.hypot(xx-x,yy-y)<=w/2){set(xx,yy,v);if(mark&&xx>=0&&yy>=0&&xx<Q&&yy<Q)keep[yy*Q+xx]=1}}}};
+  const wig=(pts,amp)=>{const out=[pts[0]];for(let i=0;i+1<pts.length;i++){const[x0,y0]=pts[i],[x1,y1]=pts[i+1],L=Math.hypot(x1-x0,y1-y0)||1,nx=-(y1-y0)/L,ny=(x1-x0)/L;
+    for(let k=1;k<4;k++){const a=(rnd()*2-1)*amp;out.push([x0+(x1-x0)*k/4+nx*a,y0+(y1-y0)*k/4+ny*a])}out.push([x1,y1])}return out};
+  const C=GC,toC=wig([[cx+rc*0.5,cy+rc*0.5],[C-12,C-12]],3),ek=opt.ek??cy,toE=wig([[cx+rc,cy],[Q,ek]],2),toS=wig([[cx,cy+rc],[ek,Q]],2);
+  const st=o.style;
+  if(st==='iles'){q.fill(G_WATER);disk(cx,cy,rc+3,G_LAND,2.5);disk(C,C,19,G_LAND,2);disk(10,86,6,G_LAND,1);disk(86,10,6,G_LAND,1);
+    band(toC,W+2,G_LAND,true);band(toE,W+2,G_LAND,true);band(toS,W+2,G_LAND,true)}
+  else if(st==='foret'){q.fill(G_FOREST);disk(cx,cy,rc+3,G_LAND,2);disk(C,C,16,G_LAND,2);
+    band(wig(toC,4),W+2,G_LAND,true);band(wig(toE,4),W+2,G_LAND,true);band(wig(toS,4),W+2,G_LAND,true);
+    for(let i=0;i<4;i++){const x=20+rnd()*60,y=20+rnd()*60;if(Math.hypot(x-cx,y-cy)>rc+8)disk(x,y,4+rnd()*3,G_LAND,1)}}
+  else if(st==='passage'){
+    for(let y=0;y<Q;y++)for(let x=0;x<Q;x++){const d=Math.hypot(x-C,y-C),a=Math.atan2(y-C,x-C);
+      if(d>=20&&d<=30+2*Math.sin(6*a))q[y*Q+x]=G_ROCK;if(x>=88+2*Math.sin(y/7)&&y<72)q[y*Q+x]=G_ROCK;if(y>=88+2*Math.sin(x/7)&&x<72)q[y*Q+x]=G_ROCK}
+    disk(cx,cy,rc+2,G_LAND,0);
+    band([[C-29,C-29],[C-12,C-12]],W+2,G_LAND,true);const g=Math.min(Math.max(cy,12),60);band([[78,g],[Q,g]],W+2,G_LAND,true);band([[g,78],[g,Q]],W+2,G_LAND,true);
+    band([[cx,cy],[C-29,C-29]],W+4,G_LAND,true)}
+  else if(st==='labyrinthe'){const P=W+4,n=Math.ceil(Q/P);
+    for(let y=0;y<Q;y++)for(let x=0;x<Q;x++)if(x%P<2||y%P<2)q[y*Q+x]=G_ROCK;
+    const seen=new Set(['0,0']),stk=[[0,0]];
+    const open=(i,j,a,b)=>{if(a!==i){const wx=Math.max(i,a)*P;for(let y=j*P+2;y<j*P+P;y++)for(let x=wx;x<wx+2;x++)set(x,y,G_LAND)}else{const wy=Math.max(j,b)*P;for(let x=i*P+2;x<i*P+P;x++)for(let y=wy;y<wy+2;y++)set(x,y,G_LAND)}};
+    while(stk.length){const[i,j]=stk[stk.length-1];const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[i+a,j+b]).filter(([a,b])=>a>=0&&b>=0&&a<n&&b<n&&!seen.has(a+','+b));
+      if(!nb.length){stk.pop();continue}const[a,b]=nb[Math.floor(rnd()*nb.length)];seen.add(a+','+b);open(i,j,a,b);stk.push([a,b])}
+    for(let k=0;k<n+2;k++){const i=1+Math.floor(rnd()*(n-1)),j=Math.floor(rnd()*n);if(rnd()<.5)open(i-1,j,i,j);else open(j,i-1,j,i)}
+    disk(cx,cy,rc,G_LAND,0);disk(C,C,12,G_LAND,0);
+    // matière des murs, par zones de 32 cases : roche, eau (douves) ou haies de forêt, selon les réglages Rochers / Lacs / Bois
+    const wt=[[G_ROCK,o.rock|0],[G_WATER,o.water|0],[G_FOREST,o.forest|0]],tot=wt.reduce((a,b)=>a+b[1],0);
+    if(tot>0)for(let zy=0;zy<3;zy++)for(let zx=0;zx<3;zx++){let r=rnd()*tot,mat=G_ROCK;for(const[v,w]of wt){if(r<w){mat=v;break}r-=w}
+      for(let y=zy*32;y<zy*32+32;y++)for(let x=zx*32;x<zx*32+32;x++)if(q[y*Q+x]===G_ROCK)q[y*Q+x]=mat}}
+  else if(st==='archipel'){q.fill(G_WATER);disk(cx,cy,rc+3,G_LAND,2);disk(C,C,12,G_LAND,1.5);
+    // chapelets d'îlots le long des chemins, reliés par d'étroites chaussées
+    for(const p of[toC,toE,toS]){band(p,W+1,G_LAND,true);for(const t of[0.35,0.7]){const i=Math.min(p.length-1,Math.round(t*(p.length-1)));disk(p[i][0],p[i][1],8+rnd()*3,G_LAND,1.5)}}
+    for(let i=0;i<7;i++){const x=6+rnd()*84,y=6+rnd()*84;if(useful(x,y)&&Math.hypot(x-cx,y-cy)>rc+12&&Math.hypot(x-C,y-C)>18)disk(x,y,4+rnd()*4,G_LAND,1)}}
+  else if(st==='riviere'){q.fill(G_LAND);
+    // rivières le long des axes (frontières entre joueurs), avec des gués sur les chemins ; une rivière sinueuse en plus
+    for(let y=0;y<Q;y++)for(let x=0;x<Q;x++){const wx=Q-1-x,wy=Q-1-y,w=4+1.5*Math.sin((x+y)/9);if(wx<w||wy<w)q[y*Q+x]=G_WATER}
+    band(wig([[0,cy+rc+12],[cx+rc+10,cy+rc+14],[Q,cy+rc+18]],5),7,G_WATER,false);
+    band(toC,W+6,G_LAND,true);band(toE,W+6,G_LAND,true);band(toS,W+6,G_LAND,true);disk(C,C,12,G_LAND,0)}
+  else if(st==='desert'){q.fill(G_SAND);disk(cx,cy,rc+4,G_LAND,2);disk(C,C,13,G_LAND,2);
+    for(let i=0;i<5;i++){const x=10+rnd()*76,y=10+rnd()*76;if(useful(x,y)&&Math.hypot(x-cx,y-cy)>rc+14&&Math.hypot(x-C,y-C)>20){const r=3+rnd()*3;disk(x,y,r+4,G_LAND,1);disk(x,y,r,G_WATER,1)}}
+    band(toC,W+4,G_SAND,true);band(toE,W+4,G_SAND,true);band(toS,W+4,G_SAND,true)}
+  else if(st==='canyon'){q.fill(G_ROCK);disk(cx,cy,rc+3,G_LAND,2);disk(C,C,15,G_LAND,2);
+    band(wig(toC,5),W+6,G_DIRT,true);band(wig(toE,5),W+6,G_DIRT,true);band(wig(toS,5),W+6,G_DIRT,true);
+    for(let i=0;i<5;i++){const x=15+rnd()*70,y=15+rnd()*70;if(Math.hypot(x-cx,y-cy)>rc+8)disk(x,y,8+rnd()*5,G_LAND,2)}}
+  else if(st==='campagne'){q.fill(G_LAND);band(toC,W+4,G_LAND,true);band(toE,W+4,G_LAND,true);band(toS,W+4,G_LAND,true)}
+  else {q.fill(G_LAND);band(toC,W+4,G_LAND,true);band(toE,W+4,G_LAND,true);band(toS,W+4,G_LAND,true)}
+  // rotations (moulinet, tourbillon) : un bras en spirale par joueur, qui donne son sens de rotation à la carte
+  if(opt.arms&&st!=='labyrinthe'){let mat={iles:G_LAND,archipel:G_LAND,foret:G_LAND,canyon:G_DIRT,desert:G_ROCK}[st];
+    if(mat===undefined){const wt=[[G_ROCK,o.rock|0],[G_WATER,o.water|0],[G_FOREST,o.forest|0]],tot=wt.reduce((a,b)=>a+b[1],0);mat=null;
+      if(tot>0){let r=rnd()*tot;for(const[v,w]of wt){if(r<w){mat=v;break}r-=w}}}
+    const obst=mat===G_WATER||mat===G_ROCK||mat===G_FOREST;
+    if(mat!==null)for(let k=0;k<=50;k++){const t=k/50,a=(-112-55*t)*Math.PI/180,r=26+48*t,x=C+r*Math.cos(a),y=C+r*Math.sin(a),w=2.4+1.1*Math.sin(t*9+1);
+      if(!useful(x,y))continue;
+      if(obst){if(Math.hypot(x-cx,y-cy)<rc+w+5||Math.hypot(x-C,y-C)<w+13)continue;   // les chemins traversent le bras (gués, cols)
+        let bad=false;for(let yy=Math.floor(y-w-3);yy<=y+w+3&&!bad;yy++)for(let xx=Math.floor(x-w-3);xx<=x+w+3;xx++)if(xx>=0&&yy>=0&&xx<Q&&yy<Q&&keep[yy*Q+xx]){bad=true;break}
+        if(bad)continue}
+      disk(x,y,w,mat,0.6)}}
+  // taches supplémentaires (eau, rochers, bois), hors chemins, camps et centre
+  if(st!=='labyrinthe'){const nb={water:[0,2,5,9],rock:[0,2,4,7],forest:[0,3,6,10]};if(st==='lacs')nb.water=[4,8,12,16];if(st==='campagne')nb.forest=[2,6,10,14];
+    for(const[k,v]of[['water',G_WATER],['rock',G_ROCK],['forest',G_FOREST]]){
+      // îles : étangs dans les îles ; forêt : bosquets dans les clairières ; canyon : éboulis dans les vallées ; désert : palmeraies
+      for(let n=0;n<nb[k][o[k]|0];n++){for(let tr=0;tr<40;tr++){const x=4+rnd()*88,y=4+rnd()*88,r=2.5+rnd()*(k==='water'?6:4.5);
+        if(!useful(x,y)||Math.hypot(x-cx,y-cy)<rc+r+6||Math.hypot(x-C,y-C)<r+14)continue;
+        let bad=false;for(let yy=Math.floor(y-r-3);yy<=y+r+3&&!bad;yy++)for(let xx=Math.floor(x-r-3);xx<=x+r+3;xx++)if(xx>=0&&yy>=0&&xx<Q&&yy<Q&&keep[yy*Q+xx]){bad=true;break}
+        if(bad)continue;disk(x,y,r,v,r/4);break}}}}
+  // sols : taches de prairie fleurie, de terre battue et de sable (franchissables), seulement sur l'herbe
+  {const nb=[0,4,8,14],mult=st==='campagne'?2:1;
+    for(const[k,v,r0,r1]of[['meadow',G_MEADOW,4,9],['dirt',G_DIRT,3,7],['sand',G_SAND,3,8]])
+      for(let n=0,tr=0;n<Math.min(28,nb[o[k]|0]*mult)&&tr<200;tr++){const x=3+rnd()*90,y=3+rnd()*90,r=r0+rnd()*(r1-r0);if(!useful(x,y)||Math.hypot(x-cx,y-cy)<rc+r+2)continue;n++;
+        for(let yy=Math.floor(y-r-3);yy<=y+r+3;yy++)for(let xx=Math.floor(x-r-3);xx<=x+r+3;xx++){if(xx<0||yy<0||xx>=Q||yy>=Q||q[yy*Q+xx]!==G_LAND)continue;
+          const a=Math.atan2(yy-y,xx-x);if(Math.hypot(xx-x,yy-y)<=r+(r/4)*Math.sin(3*a+x))q[yy*Q+xx]=v}}}
+  // centre de la carte
+  const cf={lac:G_WATER,mont:G_ROCK,bois:G_FOREST}[o.center];if(cf)disk(C,C,7,cf,1);else disk(C,C,9,G_LAND,0);
+  disk(cx,cy,rc,G_LAND,0);   // camp toujours dégagé
+  const base={iles:G_WATER,archipel:G_WATER,foret:G_FOREST,desert:G_SAND,canyon:G_ROCK,labyrinthe:G_ROCK}[st]||G_LAND;
+  return{q,keep,base}}
+
+// --- carte entière : source (case du quart) de chaque case ; secteur de chaque case
+function genSrc(L){const src=new Int32Array(N*N),sec=new Int8Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let X=x,Y=y;
+    if(L.fam==='sector'){const s=genSecInv(L,x,y);sec[y*N+x]=s.k;
+      if(s.r2>GC-3){s.r2=2*(GC-3)-s.r2;if(s.r2<36){src[y*N+x]=-1;continue}}   // au-delà du disque utile : le terrain est replié vers l'intérieur (pas de traînées, coins garnis)
+      X=Math.max(0,Math.min(N-1,Math.round(GC+s.r2*Math.cos(s.t2))));Y=Math.max(0,Math.min(N-1,Math.round(GC+s.r2*Math.sin(s.t2))))}
+    else if(L.sym==='moulinet'){[X,Y]=x<96?(y<96?[x,y]:TF.R(x,y)):(y<96?TF.R3(x,y):TF.MXY(x,y))}   // chaque quart tourné vers le quart haut-gauche
+    let qx=Math.min(X,N-1-X),qy=Math.min(Y,N-1-Y);if(L.fold==='diag'&&L.fam==='sector'&&qx>qy){const t=qx;qx=qy;qy=t}
+    src[y*N+x]=qy*96+qx}
+  return{src,sec}}
+const G_EDGE={S:1,W:3,N:5,E:7,ES:8,SW:9,NW:10,NE:11},G_CORNER={SE:0,SW:2,NW:4,NE:6};
+function genRimIndex(m,x,y,f){const at=(dx,dy)=>{const X=x+dx,Y=y+dy;return X>=0&&Y>=0&&X<N&&Y<N&&m[Y*N+X]===f};
+  const o=(at(0,-1)?'N':'')+(at(1,0)?'E':'')+(at(0,1)?'S':'')+(at(-1,0)?'W':''),d=[];if(at(1,-1))d.push('NE');if(at(1,1))d.push('SE');if(at(-1,1))d.push('SW');if(at(-1,-1))d.push('NW');
+  if(!o&&!d.length)return -1;
+  if(o){if(o.length>2||o==='NS'||o==='EW')return null;
+    const allow={S:['SE','SW'],W:['SW','NW'],N:['NW','NE'],E:['NE','SE']},ok=new Set([].concat(...o.split('').map(c=>allow[c])));
+    if(d.some(v=>!ok.has(v)))return null;return G_EDGE[o]}
+  if(d.length>1)return null;return G_CORNER[d[0]]}
+function genResolve(m){
+  for(let it=0;it<60;it++){const bad=[];
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(m[y*N+x]!==G_LAND)continue;const fams=new Set();
+      for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const X=x+a,Y=y+b;if(X>=0&&Y>=0&&X<N&&Y<N&&m[Y*N+X])fams.add(m[Y*N+X])}
+      if(fams.size>1){bad.push([x,y,0,[...fams].sort()]);continue}for(const f of fams)if(genRimIndex(m,x,y,f)===null)bad.push([x,y,f])}
+    if(!bad.length)return true;
+    for(const[x,y,f,fams]of bad){if(f){m[y*N+x]=f;continue}
+      for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const X=x+a,Y=y+b;if(X>=0&&Y>=0&&X<N&&Y<N&&fams.slice(1).includes(m[Y*N+X]))m[Y*N+X]=G_LAND}}}
+  return false}
+function genSeparate(m){   // deux familles différentes ne se touchent pas ; décidé sur une copie figée : indépendant du sens de parcours (symétrie conservée)
+  for(let it=0;it<20;it++){const rm=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){const f=m[y*N+x];if(!f)continue;
+    out:for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const X=x+a,Y=y+b;if(X>=0&&Y>=0&&X<N&&Y<N){const g=m[Y*N+X];if(g&&g!==f&&g<f){rm.push(y*N+x);break out}}}}
+    if(!rm.length)return;for(const i of rm)m[i]=0}}
+function genSmooth(m,f){const n=m.slice();for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){let c=0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)if(m[(y+b)*N+x+a]===f)c++;
+  if(m[y*N+x]===f&&c<=3)n[y*N+x]=0;else if(m[y*N+x]===0&&c>=6)n[y*N+x]=f}m.set(n)}
+// symétries de la carte finale : chaque case prend la valeur du représentant de son orbite (pris de préférence
+// dans le domaine du joueur 1), pour le groupe de transformations exactes du mode choisi
+function genRep(L,sec){const dom=new Uint8Array(N*N),fs=L.G.map(n=>TF[n]),rep=new Int32Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;dom[i]=L.fam==='quad'?(x<96&&y<96):L.sym==='triangle'?x<96:sec[i]===0}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){let best=1e9,bi=0;for(const f of fs){const[a,b]=f(x,y),j=b*N+a,key=(dom[j]?0:N*N)+j;if(key<best){best=key;bi=j}}rep[y*N+x]=bi}
+  return rep}
+function genSym(m,rep){for(let i=0;i<N*N;i++)m[i]=m[rep[i]]}
+
+// plan complet (sans toucher à la carte ouverte) : sert à l'aperçu et à la création
+function genPlan(o0){
+  const o=o0.style==='hasard'?{...o0,style:Object.keys(GEN_STYLES).filter(k=>k!=='hasard')[Math.floor(genRng(o0.seed*31+7)()*(Object.keys(GEN_STYLES).length-1))]}:o0;
+  const camp=genCamp(o),L=genSites(o,camp);
+  const rects=L.sites.map(s=>{const b=camp.v[s.v].box;return[s.fx+b[0]-o.clear,s.fx+b[1]+o.clear,s.fy+b[2]-o.clear,s.fy+b[3]+o.clear]});
+  const fsG=L.G.map(n=>TF[n]);   // dégagement des camps reporté sur toute l'orbite (les camps ne sont pas toujours des images exactes)
+  const clearRects=m=>{for(const[x0,x1,y0,y1]of rects)for(let y=Math.max(0,y0);y<=Math.min(N-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(N-1,x1);x++)for(const f of fsG){const[a,b]=f(x,y);m[b*N+a]=0}};
+  const{src,sec}=genSrc(L),repI=genRep(L,sec);
+  for(let tryN=0;tryN<12;tryN++){const rnd=genRng(o.seed*7919+tryN*104729);
+    const T=genTerrain(o,L.vc,L.rc,rnd,L.fam==='sector'?3:4,{ek:L.ek,arms:L.arms});
+    // secteurs : quart symétrique selon sa diagonale ; la terre l'emporte (un passage ouvert d'un côté l'est des deux : rien ne se referme)
+    // rotations (moulinet, tourbillon) : seules les bandes le long des bords du quart, qui se raccordent entre elles, sont mises en commun
+    const unite=(i,j)=>{const v=(T.q[i]===G_LAND||T.q[j]===G_LAND)?G_LAND:T.q[j];T.q[i]=T.q[j]=v;T.keep[i]=T.keep[j]=T.keep[i]|T.keep[j]};
+    if(L.fold==='band')for(let x=90;x<96;x++)for(let y=0;y<96;y++)if(y!==x)unite(y*96+x,x*96+y);
+    if(L.fold==='diag')for(let y=0;y<96;y++)for(let x=y+1;x<96;x++){const i=y*96+x,j=x*96+y,v=(T.q[i]===G_LAND||T.q[j]===G_LAND)?G_LAND:T.q[j];T.q[i]=T.q[j]=v;T.keep[i]=T.keep[j]=T.keep[i]|T.keep[j]}
+    const m=new Uint8Array(N*N);for(let i=0;i<N*N;i++)m[i]=src[i]<0?T.base:T.q[src[i]];
+    clearRects(m);genSym(m,repI);
+    if(o.style!=='labyrinthe')for(const f of[1,2,3,4,5,6])genSmooth(m,f);
+    clearRects(m);genSym(m,repI);
+    genSeparate(m);genSym(m,repI);let okR=false;for(let k=0;k<4&&!okR;k++){okR=genResolve(m);genSym(m,repI);if(okR)okR=genResolve(m)}if(!okR)continue;
+    // tuiles (le hasard des variantes suit la même symétrie)
+    const r96=Uint32Array.from({length:96*96},()=>Math.floor(rnd()*1e6)),tiles=new Uint8Array(N*N),fl=[0,0.012,0.03,0.07][o.flowers|0];
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const f=m[y*N+x],ri=repI[y*N+x],si=src[ri],r=si<0?((ri%N)*7919+((ri/N)|0)*104729)%1000003:r96[si];
+      if(f){const v=G_INNER[f];tiles[y*N+x]=v[r%v.length];continue}
+      let g=0;for(let b=-1;b<=1&&!g;b++)for(let a=-1;a<=1;a++){const X=x+a,Y=y+b;if(X>=0&&Y>=0&&X<N&&Y<N&&m[Y*N+X]){g=m[Y*N+X];break}}
+      if(g){let i=genRimIndex(m,x,y,g);if(i%2===0&&i<8&&r%2)i={0:12,2:13,4:14,6:15}[i];tiles[y*N+x]=G_RIM[g]+i}
+      else tiles[y*N+x]=(r%1000)/1000<fl?[53,54,55,56,57,58][r%6]:[0,1,2,3][r%4]}
+    // accès : tous les camps dans la même zone franchissable
+    const walk=i=>G_WALK.has(tiles[i]),seen=new Uint8Array(N*N),st=[],at=s=>{const b=camp.v[s.v].box;return Math.round(s.fy+(b[2]+b[3])/2)*N+Math.round(s.fx+(b[0]+b[1])/2)};
+    seen[at(L.sites[0])]=1;st.push(at(L.sites[0]));
+    while(st.length){const i=st.pop(),x=i%N,y=(i/N)|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,j=Y*N+X;if(X>=0&&Y>=0&&X<N&&Y<N&&!seen[j]&&walk(j)){seen[j]=1;st.push(j)}}}
+    if(!L.sites.every(s=>seen[at(s)]))continue;
+    // décor symétrique. Chaque choix est recopié pour chaque joueur : 4 joueurs = reflets aux 4 coins ;
+    // 2 joueurs = symétrie par rapport au centre ; 3 joueurs = rotations de 120° (et reflet gauche-droite par paires).
+    // Les quantités demandées sont « par joueur » dans tous les cas.
+    const inCamp=(x,y)=>rects.some(([x0,x1,y0,y1])=>x>=x0-2&&x<=x1+2&&y>=y0-2&&y<=y1+2);
+    const keepAt=(x,y)=>src[y*N+x]>=0&&T.keep[src[y*N+x]];
+    const open=(x,y,r)=>{for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const X=x+a,Y=y+b;if(X<0||Y<0||X>=N||Y>=N||!walk(Y*N+X))return false}return true};
+    let onPath=false;   // pièges : ils ne bloquent pas leur case (vérifié dans les 30 missions), ils peuvent aller sur les chemins
+    const used=new Set(),objs=[],ok=(x,y)=>x>=1&&y>=1&&x<N-1&&y<N-1&&seen[y*N+x]&&!inCamp(x,y)&&!used.has(x+','+y)&&(onPath?walk(y*N+x):open(x,y,1)&&!keepAt(x,y));
+    // copies d'une case du domaine du joueur 1 pour chaque joueur, avec la partie linéaire (décalages des groupes d'objets)
+    const copies=(x,y,pair)=>{if(L.PT)return L.PT.map(n=>{const[a,b]=TF[n](x,y);return[a,b,TM[n]]});
+      const img=(k,px,py)=>{const q=genSecInv(L,px,py);return genSecFwd(L,k,q.r2,q.t2)};
+      if(L.sym==='tourbillon')return[[x,y,TM.I],[...img(1,x,y),TM.I],[...img(2,x,y),TM.I]];
+      // triangle : bas-gauche = reflet exact du bas-droite ; par paires reflétées gauche-droite
+      const mx=N-1-x,a1=img(1,x,y),b1=img(1,mx,y),out=[[x,y,TM.I],[a1[0],a1[1],TM.I],[N-1-b1[0],b1[1],TM.I]];
+      if(pair)out.push([mx,y,TM.MX],[b1[0],b1[1],TM.MX],[N-1-a1[0],a1[1],TM.MX]);return out};
+    // un groupe d'objets (un seul, ou un cimetière) posé à chaque copie ; décalé de 1 à 3 cases si la place est prise
+    const putGroup=(G,x,y,pair)=>{const plan=[],tmp=new Set();
+      for(const[cx,cy,M]of copies(x,y,pair)){let got=null;
+        for(let r=0;r<=(G.length>1?6:3)&&!got;r++)for(let oy=-r;oy<=r&&!got;oy++)for(let ox=-r;ox<=r&&!got;ox++){if(Math.max(Math.abs(ox),Math.abs(oy))!==r)continue;
+          const cells=G.map(([t,dx,dy])=>[t,cx+ox+M[0]*dx+M[1]*dy,cy+oy+M[2]*dx+M[3]*dy]);if(cells.every(([,a,b])=>ok(a,b)&&!tmp.has(a+','+b)))got=cells}
+        if(!got)return 0;                                  // tous les joueurs ou personne : sinon la carte ne serait plus équitable
+        for(const[,a,b]of got)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)tmp.add((a+dx)+','+(b+dy));plan.push(got)}
+      for(const cells of plan)for(const[t,a,b]of cells){objs.push([t,a,b,4]);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)used.add((a+dx)+','+(b+dy))}
+      return plan.length};
+    // domaine du joueur 1 (ses copies couvrent la carte une fois)
+    const inSrc=(x,y)=>L.sym==='miroir'||L.sym==='moulinet'?x<96&&y<96:L.sym==='point'?x<96:L.sym==='triangle'?x<96&&sec[y*N+x]===0:sec[y*N+x]===0;
+    const pool=(r)=>{const c=[];for(let y=2;y<N-2;y++)for(let x=2;x<N-2;x++)if(inSrc(x,y)&&ok(x,y)&&open(x,y,r)&&Math.hypot(x-GC,y-GC)>11)c.push([x,y]);
+      for(let i=c.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[c[i],c[j]]=[c[j],c[i]]}return c};
+    // place n groupes par joueur, pris dans la liste de cases c (3 joueurs : par paires reflétées, le dernier seul si n est impair)
+    const placeN=(n,c,G)=>{let k=0,got=0;const steps=L.pairs?[...Array(n>>1).fill(true),...(n&1?[false]:[])]:Array(n).fill(false);
+      for(const pair of steps){while(k<c.length){const[x,y]=c[k++];if(!ok(x,y))continue;if(putGroup(typeof G==='function'?G():G,x,y,pair)){got+=pair?2:1;break}}}return got};
+    const camps=L.sites.map(s=>{const b=camp.v[s.v].box;return[s.fx+(b[0]+b[1])/2,s.fy+(b[2]+b[3])/2]});
+    const counts={};
+    // les plus encombrants d'abord : cimetières, ruches, créatures, pommiers, puis arbres et champignons
+    // dangers (crypte, ruches, créatures, pièges) loin des villages ; plus près seulement si la place manque
+    const far=(c,d)=>c.filter(([x,y])=>camps.every(([a,b])=>Math.hypot(x-a,y-b)>L.rc+d));
+    const placeFar=(n,r,G)=>{let got=placeN(n,far(pool(r),12),G);if(got<n)got+=placeN(n-got,far(pool(r),4),G);return got};
+    counts.graves=placeFar(o.graves|0,6,GEN_CEMETERY);
+    if(counts.graves<(o.graves|0))counts.graves+=placeFar((o.graves|0)-counts.graves,3,GEN_CEMETERY_SMALL);   // pas la place : cimetière sans clôture
+    counts.hives=placeFar(o.hives|0,2,[[226,0,0]]);
+    counts.creatures=placeFar(o.creatures|0,2,[[o.creatureType|0,0,0]]);
+    // pièges : d'abord sur les chemins entre villages (loin des camps), puis ailleurs
+    {const trapG=()=>[[rnd()<0.6?36:93,0,0]];onPath=true;
+      const onWays=[];for(let y=2;y<N-2;y++)for(let x=2;x<N-2;x++)if(inSrc(x,y)&&keepAt(x,y)&&walk(y*N+x)&&!inCamp(x,y)&&Math.hypot(x-GC,y-GC)>11)onWays.push([x,y]);
+      for(let i=onWays.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[onWays[i],onWays[j]]=[onWays[j],onWays[i]]}
+      counts.traps=placeN(o.traps|0,far(onWays,10),trapG);onPath=false;
+      if(counts.traps<(o.traps|0))counts.traps+=placeFar((o.traps|0)-counts.traps,1,trapG)}
+    const LOOT=[161,161,161,161,160,160,159,172,176,174];
+    const lootG=()=>[[LOOT[Math.floor(rnd()*LOOT.length)],0,0]];
+    counts.loot=placeN(o.loot|0,far(pool(1),8),lootG);if(counts.loot<(o.loot|0))counts.loot+=placeN((o.loot|0)-counts.loot,far(pool(1),2),lootG);
+    const vc=camps[0],near=pool(1).filter(([x,y])=>{const d=Math.hypot(x-vc[0],y-vc[1]);return d>L.rc&&d<L.rc+14});
+    counts.apples=placeN(o.apples|0,near,[[79,0,0]]);
+    const TREES={desert:[215,215,49,48,142,201,205],canyon:[142,201,205,215,49,0]}[o.style]||[0,0,5,6,215,215,49,142,134];   // décor adapté au terrain
+    counts.trees=placeN([0,8,18,32][o.trees|0],pool(2),()=>[[TREES[Math.floor(rnd()*TREES.length)],0,0]]);
+    counts.poison=placeN(o.mushrooms|0,pool(1),[[83,0,0]]);
+    if(o.center==='fontaine')objs.push([214,95,95,4]);if(o.center==='autel')objs.push([217,95,95,4]);
+    if(o.center==='pierres'||o.center==='fontaine'||o.center==='autel')for(let a=0;a<8;a++){const g=a*Math.PI/4+Math.PI/8;objs.push([163,Math.round(GC+6*Math.cos(g)),Math.round(GC+6*Math.sin(g)),4])}
+    // distances réelles entre camps (centres)
+    const cen=L.sites.map(s=>{const b=camp.v[s.v].box;return[s.fx+(b[0]+b[1])/2,s.fy+(b[2]+b[3])/2]});
+    const oct=(a,b)=>{const dx=Math.abs(a[0]-b[0]),dy=Math.abs(a[1]-b[1]);return Math.max(dx,dy)+(Math.SQRT2-1)*Math.min(dx,dy)};
+    const dist=[];for(let i=0;i<cen.length;i++)for(let j=i+1;j<cen.length;j++)dist.push(Math.round(oct(cen[i],cen[j])));
+    return{ok:true,style:o.style,tries:tryN+1,tiles,camp,sites:L.sites,mode:L.mode,sym:L.sym,PT:L.PT,G:L.G,range:L.range.map(Math.round),allyRange:L.allyRange&&L.allyRange.map(Math.round),teams:L.teams||null,objs,fail:camp.fail,dist,note:L.note,counts}}
+  return{ok:false,camp,sites:L.sites,fail:camp.fail,range:L.range.map(Math.round)}}
+
+// crée la carte dans l'Atelier
+function genBuild(o){const P=genPlan(o);if(!P.ok)return P;
+  newMap();const m=S.map;setName(m,o.name||(EN?"Generated map":'Carte generee'));
+  for(let i=0;i<N*N;i++){m.cells[i*CELL]=P.tiles[i];m.cells[i*CELL+1]=0}
+  m.players.forEach((p,i)=>{if(i<4)w32(p,0x4a,o.gold|0)});m.tail[0]=Math.min(5,Math.max(1,o.tech|0));
+  begin();
+  const plazas=[];
+  P.sites.forEach((s,pl)=>{const V=P.camp.v[s.v];
+    for(const[dx,dy]of V.roads){const x=s.fx+dx,y=s.fy+dy;if(inMap(x,y))m.cells[(y*N+x)*CELL+1]=2}
+    const bs=[];for(const it of V.items){const k=addObject(it.t,s.fx+it.dx,s.fy+it.dy,pl,it.tpl);if(k>=0&&it.building)bs.push(k)}
+    for(const k of bs)autoRoadFor(k);
+    for(const[dx,dy]of V.roads)retile(s.fx+dx,s.fy+dy);plazas.push(V.roads.map(([dx,dy])=>[s.fx+dx,s.fy+dy]))});
+  for(const[t,x,y,own]of P.objs)addObject(t,x,y,own);
+  const C=m.cells,walk=i=>G_WALK.has(C[i*CELL])&&!C[i*CELL+6]&&!(u32(C,i*CELL+8)&1);
+  // routes de chaque village vers le centre (calculées pour un camp, puis reflétées)
+  if(o.roads){
+    const path=(starts)=>{const prev=new Int32Array(N*N).fill(-2),q=[];for(const[x,y]of starts){const i=y*N+x;prev[i]=-1;q.push(i)}
+      for(let h=0;h<q.length;h++){const i=q[h],x=i%N,y=(i/N)|0;if(Math.hypot(x-GC,y-GC)<=10){const p=[];let c=i;while(c>=0){p.push([c%N,(c/N)|0]);c=prev[c]}return p}
+        for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,j=Y*N+X;if(inMap(X,Y)&&prev[j]===-2&&walk(j)){prev[j]=i;q.push(j)}}}return null};
+    const lay=p=>{for(const[x,y]of p){if(!walk(y*N+x))continue;const i=y*N+x;touchCell(i);C[i*CELL+1]=2}for(const[x,y]of p)for(const[a,b]of[[0,0],[0,-1],[1,0],[0,1],[-1,0]])if(inMap(x+a,y+b))retile(x+a,y+b)};
+    const base=path(plazas[0]);
+    // reflets : la route du premier camp est reflétée ; rotations : chaque camp a la sienne (les plans de camp ne tournent pas)
+    if(base){if(P.PT&&P.PT.every(n=>!TM[n][1]&&!TM[n][2]))P.PT.forEach(n=>lay(base.map(([x,y])=>TF[n](x,y))));
+      else if(P.sym==='triangle'){lay(base);const br=path(plazas[1]);if(br){lay(br);lay(br.map(([x,y])=>[N-1-x,y]))}}
+      else{lay(base);for(let k=1;k<plazas.length;k++){const r=path(plazas[k]);if(r)lay(r)}}}}
+  commit();S.victory='skirmish';rebuildIndex();drawMini();renderPanels();updateLabel();draw();
+  // vérification finale avec les objets posés (bâtiments, clôtures, arbres)
+  const seen=new Uint8Array(N*N),st=[];
+  const start=s=>{for(let r=1;r<8;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const X=s.fx+a,Y=s.fy+b;if(inMap(X,Y)&&walk(Y*N+X))return Y*N+X}return -1};
+  const s0=start(P.sites[0]);seen[s0]=1;st.push(s0);
+  while(st.length){const i=st.pop(),x=i%N,y=(i/N)|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,j=Y*N+X;if(inMap(X,Y)&&!seen[j]&&walk(j)){seen[j]=1;st.push(j)}}}
+  P.linked=P.sites.every(s=>{const k=start(s);return k>=0&&seen[k]});
+  return P}
+
+// --- fenêtre d'options et aperçu
+let GEN_OPT=null;
+function genLoad(){let o=JSON.parse(JSON.stringify(GEN_DEF));try{const s=localStorage.getItem('bb_gen');if(s){const v=JSON.parse(s);o={...o,...v,b:{...o.b,...(v.b||{})},u:{...o.u,...(v.u||{})}}}}catch(e){}
+  if(!GEN_CENTER[o.center])o.center='pierres';return o}
+function genSave(o){try{const c={...o};delete c._plan;localStorage.setItem('bb_gen',JSON.stringify(c))}catch(e){}}
+function genOpen(){GEN_OPT=GEN_OPT||genLoad();const o=GEN_OPT,md=document.getElementById('genModal');md.hidden=false;
+  const num=(id,v,min,max,step)=>`<input type="number" id="${id}" value="${v}" min="${min}" max="${max}"${step?` step="${step}"`:''}>`;
+  const sel=(id,v,opts)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${l}</option>`).join('')}</select>`;
+  const lvl=[[0,(EN?"None":'Aucun')],[1,(EN?"Few":'Peu')],[2,(EN?"Medium":'Moyen')],[3,(EN?"Many":'Beaucoup')]];
+  document.getElementById('genForm').innerHTML=(EN?`
+   <fieldset><legend>Map</legend>
+    <label>Name<input id="g_name" value="${esc(o.name)}" maxlength="40"></label>
+    <label>Terrain type${sel('g_style',o.style,Object.entries(GEN_STYLES))}</label>
+    <label>Players${sel('g_players',o.players,[[2,'2'],[3,'3'],[4,'4']])}</label>
+    <label style="flex-wrap:wrap">Symmetry${sel('g_sym',genSymBase(o),Object.entries(GEN_SYM[o.players]||GEN_SYM[4]))}<small id="g_syminfo" style="flex-basis:100%;opacity:.75;font-size:11px;line-height:1.3"></small></label>
+    <label id="g_teamsrow" style="flex-wrap:wrap" title="Allied players who start side by side (team games, 4 players)">Teams${sel('g_teams',genTeamsOf(o)||'aucune',Object.entries(GEN_TEAMS))}<small id="g_teamsinfo" style="flex-basis:100%;opacity:.75;font-size:11px;line-height:1.3"></small></label>
+    <label style="flex-wrap:wrap">Distance between neighbouring villages<span class="row" style="flex-wrap:nowrap;gap:6px"><input type="range" id="g_gapr" min="40" max="200" value="${o.gap}">${num('g_gap',o.gap,40,200)}</span><small id="g_gapinfo" style="flex-basis:100%;opacity:.75;font-size:11px;line-height:1.3"></small></label>
+    <label id="g_allyrow" style="flex-wrap:wrap"${genTeamsOf(o)?'':' hidden'}>Distance between allies<span class="row" style="flex-wrap:nowrap;gap:6px"><input type="range" id="g_allyr" min="20" max="190" value="${o.ally||60}">${num('g_ally',o.ally||60,20,190)}</span><small id="g_allyinfo" style="flex-basis:100%;opacity:.75;font-size:11px;line-height:1.3"></small></label>
+    <label>Free space around camps${num('g_clear',o.clear,0,15)}</label>
+    <label>Width of paths and passes${sel('g_pass',o.pass,[[3,'Very narrow (3 tiles)'],[5,'Narrow (5)'],[7,'Medium (7)'],[11,'Wide (11)']])}</label>
+    <label>Map centre${sel('g_center',o.center,Object.entries(GEN_CENTER))}</label>
+    <label class="chk"><input type="checkbox" id="g_roads"${o.roads?' checked':''}> Roads from the villages to the centre</label>
+    <label>Seed (variant)<span class="row" style="flex-wrap:nowrap">${num('g_seed',o.seed,1,999999)}<button class="btn" type="button" id="g_dice" title="Another variant">Another</button></span></label>
+   </fieldset>
+   <fieldset><legend>Relief and vegetation</legend>
+    <label>Lakes${sel('g_water',o.water,lvl)}</label>
+    <label>Rocks${sel('g_rock',o.rock,lvl)}</label>
+    <label>Woods (forests)${sel('g_forest',o.forest,lvl)}</label>
+    <label>Scattered trees and bushes${sel('g_trees',o.trees,lvl)}</label>
+    <label>Apple trees near each camp${num('g_apples',o.apples,0,12)}</label>
+    <label>Flower patches${sel('g_flowers',o.flowers,lvl)}</label>
+    <label>Flowery meadows${sel('g_meadow',o.meadow,lvl)}</label>
+    <label>Dirt${sel('g_dirt',o.dirt,lvl)}</label>
+    <label>Sand${sel('g_sand',o.sand,lvl)}</label>
+    <label>Beehives (per player)${num('g_hives',o.hives,0,6)}</label>
+    <label>Poisonous mushrooms (per player)${num('g_mushrooms',o.mushrooms,0,20)}</label>
+    <label>Complete graveyards (per player)${num('g_graves',o.graves,0,3)}</label>
+   </fieldset>
+   <fieldset><legend>Each player's camp</legend>
+    ${GEN_BUILD.map(([t,l,,mx])=>`<label>${l}${num('g_b'+t,o.b[t]|0,0,mx)}</label>`).join('')}
+    <label>Cows in a pen${num('g_pen',o.pen,0,9)}</label>
+    <label>Chickens${num('g_chickens',o.chickens,0,12)}</label>
+   </fieldset>
+   <fieldset><legend>Starting inhabitants</legend>
+    ${GEN_UNITS.map(([t,l,,mx])=>`<label>${l}${num('g_u'+t,o.u[t]|0,0,mx)}</label>`).join('')}
+   </fieldset>
+   <fieldset><legend>Game</legend>
+    <label>Starting gold${num('g_gold',o.gold,0,99999,500)}</label>
+    <label>Technology${sel('g_tech',o.tech,[[1,'1 (basic)'],[2,'2'],[3,'3'],[4,'4'],[5,'5 (everything)']])}</label>
+    <label>Wild creatures (per player)${num('g_creatures',o.creatures,0,8)}</label>
+    <label>Traps: spikes and flames (per player)${num('g_traps',o.traps,0,10)}</label>
+    <label>Treasures to pick up: gold, goblets, potions… (per player)${num('g_loot',o.loot,0,10)}</label>
+    <label>Creature species${sel('g_ctype',o.creatureType,[[2123,'Wolves'],[2129,'Black wolves'],[2124,'Wasps'],[2130,'Ogres'],[2127,'Giants'],[2118,'Zombies']])}</label>
+    <div class="row"><button class="btn" type="button" id="g_reset">Default settings</button></div>
+   </fieldset>`:`
+   <fieldset><legend>Carte</legend>
+    <label>Nom<input id="g_name" value="${esc(o.name)}" maxlength="40"></label>
+    <label>Type de terrain${sel('g_style',o.style,Object.entries(GEN_STYLES))}</label>
+    <label>Joueurs${sel('g_players',o.players,[[2,'2'],[3,'3'],[4,'4']])}</label>
+    <label style="flex-wrap:wrap">Symétrie${sel('g_sym',genSymBase(o),Object.entries(GEN_SYM[o.players]||GEN_SYM[4]))}<small id="g_syminfo" style="flex-basis:100%;opacity:.75;font-size:11px;line-height:1.3"></small></label>
+    <label id="g_teamsrow" style="flex-wrap:wrap" title="Joueurs alliés qui démarrent côte à côte (parties en équipes, 4 joueurs)">Équipes${sel('g_teams',genTeamsOf(o)||'aucune',Object.entries(GEN_TEAMS))}<small id="g_teamsinfo" style="flex-basis:100%;opacity:.75;font-size:11px;line-height:1.3"></small></label>
+    <label style="flex-wrap:wrap">Distance entre villages voisins<span class="row" style="flex-wrap:nowrap;gap:6px"><input type="range" id="g_gapr" min="40" max="200" value="${o.gap}">${num('g_gap',o.gap,40,200)}</span><small id="g_gapinfo" style="flex-basis:100%;opacity:.75;font-size:11px;line-height:1.3"></small></label>
+    <label id="g_allyrow" style="flex-wrap:wrap"${genTeamsOf(o)?'':' hidden'}>Distance entre alliés<span class="row" style="flex-wrap:nowrap;gap:6px"><input type="range" id="g_allyr" min="20" max="190" value="${o.ally||60}">${num('g_ally',o.ally||60,20,190)}</span><small id="g_allyinfo" style="flex-basis:100%;opacity:.75;font-size:11px;line-height:1.3"></small></label>
+    <label>Espace libre autour des camps${num('g_clear',o.clear,0,15)}</label>
+    <label>Largeur des chemins et passages${sel('g_pass',o.pass,[[3,'Très étroit (3 cases)'],[5,'Étroit (5)'],[7,'Moyen (7)'],[11,'Large (11)']])}</label>
+    <label>Centre de la carte${sel('g_center',o.center,Object.entries(GEN_CENTER))}</label>
+    <label class="chk"><input type="checkbox" id="g_roads"${o.roads?' checked':''}> Routes des villages jusqu'au centre</label>
+    <label>Graine (variante)<span class="row" style="flex-wrap:nowrap">${num('g_seed',o.seed,1,999999)}<button class="btn" type="button" id="g_dice" title="Autre variante">Autre</button></span></label>
+   </fieldset>
+   <fieldset><legend>Relief et végétation</legend>
+    <label>Lacs${sel('g_water',o.water,lvl)}</label>
+    <label>Rochers${sel('g_rock',o.rock,lvl)}</label>
+    <label>Bois (forêts)${sel('g_forest',o.forest,lvl)}</label>
+    <label>Arbres et buissons isolés${sel('g_trees',o.trees,lvl)}</label>
+    <label>Pommiers près de chaque camp${num('g_apples',o.apples,0,12)}</label>
+    <label>Touffes de fleurs${sel('g_flowers',o.flowers,lvl)}</label>
+    <label>Prairies fleuries${sel('g_meadow',o.meadow,lvl)}</label>
+    <label>Terre battue${sel('g_dirt',o.dirt,lvl)}</label>
+    <label>Sable${sel('g_sand',o.sand,lvl)}</label>
+    <label>Ruches (par joueur)${num('g_hives',o.hives,0,6)}</label>
+    <label>Champignons vénéneux (par joueur)${num('g_mushrooms',o.mushrooms,0,20)}</label>
+    <label>Cimetières complets (par joueur)${num('g_graves',o.graves,0,3)}</label>
+   </fieldset>
+   <fieldset><legend>Camp de chaque joueur</legend>
+    ${GEN_BUILD.map(([t,l,,mx])=>`<label>${l}${num('g_b'+t,o.b[t]|0,0,mx)}</label>`).join('')}
+    <label>Vaches dans un enclos${num('g_pen',o.pen,0,9)}</label>
+    <label>Poules${num('g_chickens',o.chickens,0,12)}</label>
+   </fieldset>
+   <fieldset><legend>Habitants de départ</legend>
+    ${GEN_UNITS.map(([t,l,,mx])=>`<label>${l}${num('g_u'+t,o.u[t]|0,0,mx)}</label>`).join('')}
+   </fieldset>
+   <fieldset><legend>Partie</legend>
+    <label>Or de départ${num('g_gold',o.gold,0,99999,500)}</label>
+    <label>Technologie${sel('g_tech',o.tech,[[1,'1 (base)'],[2,'2'],[3,'3'],[4,'4'],[5,'5 (tout)']])}</label>
+    <label>Créatures sauvages (par joueur)${num('g_creatures',o.creatures,0,8)}</label>
+    <label>Pièges : pointes et flammes (par joueur)${num('g_traps',o.traps,0,10)}</label>
+    <label>Trésors à ramasser : or, gobelets, potions… (par joueur)${num('g_loot',o.loot,0,10)}</label>
+    <label>Espèce des créatures${sel('g_ctype',o.creatureType,[[2123,'Loups'],[2129,'Loups noirs'],[2124,'Guêpes'],[2130,'Ogres'],[2127,'Géants'],[2118,'Zombies']])}</label>
+    <div class="row"><button class="btn" type="button" id="g_reset">Réglages par défaut</button></div>
+   </fieldset>`);
+  const read=()=>{const v=id=>document.getElementById(id).value;o.name=v('g_name').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[œŒæÆ]/g,c=>({œ:'oe',Œ:'OE',æ:'ae',Æ:'AE'}[c])).replace(/[^\x20-\x7e]/g,'');o.style=v('g_style');o.players=+v('g_players');o.sym=v('g_sym');o.teams=v('g_teams');o.ally=+v('g_ally')||60;o.gap=+v('g_gap')||120;o.clear=+v('g_clear');o.pass=+v('g_pass');o.seed=+v('g_seed')||1;
+    o.center=v('g_center');o.roads=document.getElementById('g_roads').checked;
+    for(const k of['water','rock','forest','trees','flowers','meadow','dirt','sand'])o[k]=+v('g_'+k);o.apples=+v('g_apples');o.hives=+v('g_hives');o.graves=+v('g_graves');o.mushrooms=+v('g_mushrooms');
+    for(const[t]of GEN_BUILD)o.b[t]=+v('g_b'+t);for(const[t]of GEN_UNITS)o.u[t]=+v('g_u'+t);o.pen=+v('g_pen');o.chickens=+v('g_chickens');
+    o.gold=+v('g_gold');o.tech=+v('g_tech');o.creatures=+v('g_creatures');o.traps=+v('g_traps');o.loot=+v('g_loot');o.creatureType=+v('g_ctype');genSave(o)};
+  // la liste des symétries dépend du nombre de joueurs
+  document.getElementById('g_players').addEventListener('change',()=>{const t=GEN_SYM[+document.getElementById('g_players').value],e=document.getElementById('g_sym'),k=t[e.value]?e.value:Object.keys(t)[0];
+    e.innerHTML=Object.entries(t).map(([a,l])=>`<option value="${a}"${a===k?' selected':''}>${l}</option>`).join('');showAlly()});
+  // avec des équipes, la disposition est imposée (alliés côte à côte) : la symétrie choisie ne s'applique pas
+  const showAlly=()=>{const four=+document.getElementById('g_players').value===4,tm=four&&document.getElementById('g_teams').value!=='aucune';
+    document.getElementById('g_teams').disabled=!four;document.getElementById('g_teamsinfo').textContent=four?'':(EN?"Available with 4 players.":'Disponible à 4 joueurs.');document.getElementById('g_allyrow').hidden=!tm;document.getElementById('g_sym').disabled=tm;
+    document.getElementById('g_syminfo').textContent=tm?(EN?"With teams, allies are side by side and the map is mirrored left-right and top-bottom.":'Avec des équipes, les alliés sont côte à côte et la carte est reflétée gauche-droite et haut-bas.'):''};
+  document.getElementById('g_sym').addEventListener('change',showAlly);document.getElementById('g_teams').addEventListener('change',showAlly);showAlly();
+  let tm=0;const upd=()=>{clearTimeout(tm);tm=setTimeout(()=>{read();genPreview(o)},200)};
+  md.querySelectorAll('#genForm input,#genForm select').forEach(e=>e.addEventListener(e.tagName==='SELECT'||e.type==='checkbox'?'change':'input',upd));
+  for(const[r,n]of[['g_gapr','g_gap'],['g_allyr','g_ally']]){const gr=document.getElementById(r),gn=document.getElementById(n);gr.addEventListener('input',()=>{gn.value=gr.value});gn.addEventListener('input',()=>{gr.value=gn.value})}
+  document.getElementById('g_dice').onclick=()=>{document.getElementById('g_seed').value=1+Math.floor(Math.random()*999998);upd()};
+  document.getElementById('g_reset').onclick=()=>{GEN_OPT=JSON.parse(JSON.stringify(GEN_DEF));genSave(GEN_OPT);genOpen()};
+  genPreview(o)}
+function genPreview(o){const cvs=document.getElementById('genCanvas'),ctx=cvs.getContext('2d'),info=document.getElementById('genInfo');
+  const P=genPlan(o);o._plan=P;ctx.fillStyle='#222';ctx.fillRect(0,0,192,192);
+  const gi=document.getElementById('g_gapinfo');if(gi&&P.range)gi.textContent=(EN?`Possible with this symmetry and this camp: ${P.range[0]} to ${P.range[1]} tiles${P.sym==='equipes'?' (between neighbouring opponents)':''}`:`Possible avec cette symétrie et ce camp : ${P.range[0]} à ${P.range[1]} cases${P.sym==='equipes'?' (entre adversaires voisins)':''}`);
+  const ai=document.getElementById('g_allyinfo');if(ai&&P.allyRange)ai.textContent=(EN?`Possible: ${P.allyRange[0]} to ${P.allyRange[1]} tiles; opponents always stay farther away than allies`:`Possible : ${P.allyRange[0]} à ${P.allyRange[1]} cases ; les adversaires restent plus loin que les alliés`);
+  if(!P.ok){info.textContent=(EN?"No valid variant with these settings: try another seed, wider paths or less relief.":"Aucune variante valide avec ces réglages : essayez une autre graine, des chemins plus larges ou moins de relief.");info.className='chk-bad';return}
+  const img=ctx.createImageData(192,192);
+  for(let i=0;i<N*N;i++){const t=P.tiles[i],c=t===6||t===7?[52,88,170]:t>=10&&t<=26?[150,170,190]:t===200||t===201?[28,82,36]:t>=202&&t<=217?[54,110,56]:t>=227&&t<=231?[120,118,112]:t>=98&&t<=113?[160,158,150]:(t>=53&&t<=58)||(t>=81&&t<=96)?[150,190,95]:t===131||(t>=115&&t<=130)?[185,120,60]:t>=63&&t<=79?[215,195,130]:[110,170,80];
+    img.data.set([...c,255],i*4)}
+  for(const[t,x,y]of P.objs){const c=t===163?[255,255,255]:t>=2000?[220,40,40]:t===79?[240,140,40]:t===226?[255,250,140]:t===83?[255,90,200]:t===36||t===93?[255,120,0]:[161,160,159,172,176,174].includes(t)?[255,215,0]:t===214||t===217?[120,220,255]:t===191||t===179||t===190||t===57||t===219?[150,90,200]:[240,210,60];img.data.set([...c,255],(y*N+x)*4)}
+  ctx.putImageData(img,0,0);
+  const cols=['#e33','#36f','#3c3','#fc3'];
+  P.sites.forEach((s,i)=>{const V=P.camp.v[s.v],b=V.box;ctx.strokeStyle=cols[i];ctx.lineWidth=1;ctx.strokeRect(s.fx+b[0]+.5,s.fy+b[2]+.5,b[1]-b[0],b[3]-b[2]);
+    ctx.fillStyle='#9a8f7a';for(const[dx,dy]of V.roads)ctx.fillRect(s.fx+dx,s.fy+dy,1,1);
+    for(const it of V.items){if(it.building){ctx.fillStyle='#e8d9b0';for(const[dx,dy]of genFoot(it.t))ctx.fillRect(s.fx+it.dx+dx,s.fy+it.dy+dy,1,1)}else{ctx.fillStyle=it.t===129?'#7a5a3a':'#fff';ctx.fillRect(s.fx+it.dx,s.fy+it.dy,1,1)}}});
+  const nb=Object.values(o.b).reduce((s,v)=>s+(v|0),0),nu=Object.values(o.u).reduce((s,v)=>s+(v|0),0),b=P.camp.v[0].box;
+  const dmin=Math.min(...P.dist),dmax=Math.max(...P.dist),dv=P.sym==='equipes'?genTeamDist(P).txt:P.sites.length===4&&dmax>dmin+2?(EN?`${dmin} (opposite villages: ${dmax})`:`${dmin} (villages opposés : ${dmax})`):dmin===dmax?`${dmin}`:`${dmin} à ${dmax}`;
+  const want={apples:o.apples|0,hives:o.hives|0,graves:o.graves|0,creatures:o.creatures|0,poison:o.mushrooms|0,traps:o.traps|0,loot:o.loot|0},lbl={apples:(EN?"apple trees":'pommiers'),hives:(EN?"beehives":'ruches'),graves:(EN?"graveyards":'cimetières'),creatures:(EN?"creatures":'créatures'),poison:(EN?"mushrooms":'champignons'),traps:(EN?"traps":'pièges'),loot:(EN?"treasures":'trésors')};
+  const short=Object.keys(want).filter(k=>P.counts&&P.counts[k]<want[k]).map(k=>`${lbl[k]} ${P.counts[k]}/${want[k]}`);
+  const miss=(P.fail.length?(EN?` No room in the camp for: ${[...new Set(P.fail)].map(t=>tn(t)).join(', ')}.`:` Pas de place dans le camp pour : ${[...new Set(P.fail)].map(t=>tn(t)).join(', ')}.`):'')+(short.length?(EN?` Scenery incomplete for lack of space (per player): ${short.join(', ')}.`:` Décor incomplet faute de place (par joueur) : ${short.join(', ')}.`):'');
+  info.textContent=(EN?`${o.style==='hasard'?'Random terrain: '+GEN_STYLES[P.style]+'. ':''}${o.players} camps, ${P.sym==='equipes'?'teams “'+GEN_TEAMS[genTeamsOf(o)]+'”, allies side by side':'symmetry “'+genSymLabel(o.players,P.sym)+'”'}: ${nb} buildings, ${nu} inhabitants${o.pen?', '+o.pen+' cows':''}. Camp of ${b[1]-b[0]+1} × ${b[3]-b[2]+1} tiles. Walking distance between neighbouring villages: ${dv} tiles. Villages connected by the terrain.${P.note?' '+P.note:''}${miss}`:`${o.style==='hasard'?'Terrain tiré au hasard : '+GEN_STYLES[P.style]+'. ':''}${o.players} camps, ${P.sym==='equipes'?'équipes « '+GEN_TEAMS[genTeamsOf(o)]+' », alliés côte à côte':'symétrie « '+genSymLabel(o.players,P.sym)+' »'} : ${nb} bâtiments, ${nu} habitants${o.pen?', '+o.pen+' vaches':''}. Camp de ${b[1]-b[0]+1} × ${b[3]-b[2]+1} cases. Distance à pied entre villages voisins : ${dv} cases. Villages reliés par le terrain.${P.note?' '+P.note:''}${miss}`);
+  info.className=(P.fail.length||short.length)?'warn':'chk-ok'}
+// distances en équipes : allié du joueur 1, adversaire voisin le plus proche, adversaire le plus loin
+function genTeamDist(P){const t=P.teams,d=(i,j)=>{const a=Math.min(i,j),b=Math.max(i,j);let k=0;for(let x=0;x<a;x++)k+=P.sites.length-1-x;return P.dist[k+b-a-1]};
+  const ally=d(0,t.indexOf(t[0],1)),en=[1,2,3].filter(j=>t[j]!==t[0]).map(j=>d(0,j)),enemy=Math.min(...en),far=Math.max(...en);
+  return{ally,enemy,far,txt:(EN?`allies at ${ally}, neighbouring opponents at ${enemy} (diagonal: ${far})`:`alliés à ${ally}, adversaires voisins à ${enemy} (en diagonale : ${far})`)}}
+function genCreate(){const o=GEN_OPT;guard(()=>{const P=genBuild(o);document.getElementById('genModal').hidden=true;
+  if(!P.ok){toast((EN?"Generation impossible with these settings.":'Génération impossible avec ces réglages.'));return}
+  S.fileName=(o.name||'carte').replace(/[^\w\- ]/g,'').trim()+'.MIS';
+  S.gen={...o,style:P.style,sym:P.sym,dist:P.sym==='equipes'?genTeamDist(P).enemy:Math.min(...P.dist),allies:P.sym==='equipes'?genTeamDist(P).ally:0,teamArr:P.teams,undo:S.undo.length};delete S.gen._plan;delete S.gen.b;delete S.gen.u;   // pour la fiche de la carte
+  toast(P.linked?(EN?"Map generated: villages connected, symmetric terrain. Check it, then save it.":'Carte générée : villages reliés, terrain symétrique. Vérifiez puis enregistrez.'):(EN?"Map generated, but an object blocks a passage: use “Check” or another seed.":'Carte générée, mais un objet bloque un passage : utilisez « Vérifier » ou une autre graine.'))})}
+document.getElementById('bGen').onclick=genOpen;
+document.getElementById('bGenClose').onclick=()=>{document.getElementById('genModal').hidden=true};
+document.getElementById('bGenGo').onclick=genCreate;
+window.__bb={S,genPlan,genBuild,checkMap,autoRoadFor,loadMIS,saveMIS,finalize,buildBytes,takeFiles,placeKit,addObject,paintTile,setTool,newMap,begin,commit,undo};
+</script>

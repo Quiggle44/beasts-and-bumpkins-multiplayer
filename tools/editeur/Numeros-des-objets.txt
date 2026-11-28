@@ -1,0 +1,184 @@
+﻿Beasts & Bumpkins - numéros des objets (touche O puis les 3 chiffres, dans « Edit Map »)
+
+Exemple : O 0 0 2 pose une hutte de paysan pour le joueur choisi (touche P).
+
+000  arbre
+001  église
+002  hutte de paysan
+005  arbre
+006  arbre
+007  feu
+009  caisse
+016  caisse
+018  (inconnu, sans image)
+023  (inconnu, sans image)
+025  caisse
+026  sonde
+029  mur de pierre
+033  éleveur
+034  gaz
+036  piège à pointes
+037  mine
+038  moisissure gazeuse
+039  lampadaire
+040  crânes
+041  frappe aérienne
+042  nuage
+043  nuage
+044  tremblement de terre
+047  puits
+048  rondins
+049  souche
+050  mât
+051  ferme
+053  boulangerie
+054  brasserie
+055  rocher
+056  feu
+057  croix funéraire
+058  cadavre
+060  chaise
+061  huile
+062  glu
+063  caisse
+064  caisse
+066  mairie
+067  bombe incendiaire
+068  éclats
+069  guilde des bâtisseurs
+070  armé
+071  carreau d'arbalète
+072  cible
+073  temple
+074  pont
+075  tour
+076  caserne des fantassins (baraquement)
+077  fanion
+078  blé
+079  pommier
+080  pilon
+081  tour
+082  ruelle
+083  poison
+084  ver
+085  motte
+086  guilde des sorciers
+087  tas de cadavres
+088  tas de cadavres
+089  tas de cadavres
+090  tas de cadavres
+091  artificier
+092  broussard
+093  piège à flammes
+094  pommier
+095  poussin
+096  veau
+097  blé
+098  drapeau de propriété
+099  tas de cadavres
+103  villageois
+104  créature
+108  zombie
+110  vache
+111  poule
+113  hutte de paysan (chantier)
+114  tas de pierres
+115  tas de bois
+116  point de construction
+117  boulangerie (chantier)
+118  puits (chantier)
+119  ferme (chantier)
+122  mur de pierre
+123  guilde des bâtisseurs (chantier)
+124  brasserie (chantier)
+126  mairie (chantier)
+127  église (chantier)
+128  armé (2)
+129  clôture
+130  clôture
+131  pommier
+132  esprit
+134  jeune arbre
+135  château
+136  cabane
+137  cabane (chantier)
+138  billot
+140  caisse
+141  caisse
+142  rocher
+143  feu de camp
+144  caisse
+145  guilde des archers
+146  guilde des archers (chantier)
+147  cible de tir
+148  masse
+149  générateur
+150  tente
+151  tente
+152  donjon des chevaliers
+153  donjon des chevaliers (chantier)
+154  prison
+155  prison (chantier)
+156  trait d'acide
+157  écuries
+158  écuries (chantier)
+159  gobelet d'argent
+160  potion
+161  or
+162  masse païenne
+163  pierre païenne
+164  épée
+166  catapulte
+169  porte
+170  porte (chantier)
+171  caisse
+172  gobelet d'or
+173  drapeau
+174  épée sacrée
+175  invocation
+176  parchemin magique
+177  casque de force
+178  anneau de protection contre le feu
+179  tombe
+190  tombe
+191  tombeau de zombie
+192  bouclier des dieux
+193  crucifix
+194  pointe
+195  téléporteur
+196  boule de feu
+197  ombre
+198  clé magique
+199  porte magique
+200  pelle
+201  rocher
+202  fumée
+203  explosion
+204  braises
+205  rocher
+206  caisse
+207  caserne des fantassins
+208  caserne des fantassins (chantier)
+209  feu d'ogre
+210  levier
+211  cape d'invisibilité
+212  anneau de puissance absolue
+213  déclencheur
+214  fontaine de jouvence
+215  buisson
+216  chaise
+217  autel noir
+218  arbre étrange
+219  clôture de cimetière
+220  spécial
+221  poste de guet
+222  feu
+223  sort : vision
+224  sort : peur
+225  poste de guet (chantier)
+226  ruche
+227  sort : repas express
+228  navire
+229  gravats
+230  sort : foudre
+231  sort : guérir la peste

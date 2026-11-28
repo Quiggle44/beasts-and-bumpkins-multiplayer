@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="Beasts &amp; Bumpkins Multiplayer">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2a1a"/>
+      <stop offset="1" stop-color="#2f4424"/>
+    </linearGradient>
+    <pattern id="tiles" width="76" height="38" patternUnits="userSpaceOnUse">
+      <path d="M38 0 L76 19 L38 38 L0 19 Z" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="1.2"/>
+    </pattern>
+    <g id="flag">
+      <rect x="-2" y="-46" width="4" height="50" rx="1.5" fill="#d9c9a3"/>
+      <path d="M2 -46 L34 -38 L2 -28 Z"/>
+      <ellipse cx="0" cy="5" rx="14" ry="5" fill="#000" fill-opacity=".25"/>
+    </g>
+    <g id="hut">
+      <path d="M-26 0 L0 -13 L26 0 L0 13 Z" fill="#8a6a3e"/>
+      <path d="M-26 0 L-26 -16 L0 -3 L0 13 Z" fill="#a47b45"/>
+      <path d="M26 0 L26 -16 L0 -3 L0 13 Z" fill="#7a5b33"/>
+      <path d="M-30 -14 L0 -38 L30 -14 L0 1 Z" fill="#c9a24e"/>
+      <path d="M0 -38 L30 -14 L0 1 Z" fill="#a8822f"/>
+    </g>
+  </defs>
+  <rect width="1280" height="360" fill="url(#sky)"/>
+  <rect width="1280" height="360" fill="url(#tiles)"/>
+  <!-- île isométrique -->
+  <g transform="translate(1010 200)">
+    <path d="M0 -120 L230 0 L0 120 L-230 0 Z" fill="#5f9a3c"/>
+    <path d="M-230 0 L0 120 L230 0 L230 16 L0 136 L-230 16 Z" fill="#6b4a2a"/>
+    <path d="M0 -120 L230 0 L0 120 L-230 0 Z" fill="url(#tiles)"/>
+    <path d="M-120 -10 L0 50 L120 -10" fill="none" stroke="#b49a6a" stroke-width="10" stroke-linecap="round" stroke-opacity=".8"/>
+    <path d="M0 -70 L0 50" stroke="#b49a6a" stroke-width="10" stroke-linecap="round" stroke-opacity=".8"/>
+    <use href="#hut" x="-120" y="-20"/>
+    <use href="#hut" x="120" y="-20"/>
+    <use href="#hut" x="0" y="-80"/>
+    <use href="#hut" x="0" y="62"/>
+    <g fill="#e04a3a"><use href="#flag" x="-150" y="10"/></g>
+    <g fill="#4a7fe0"><use href="#flag" x="155" y="10"/></g>
+    <g fill="#4cc46a"><use href="#flag" x="30" y="-92"/></g>
+    <g fill="#e8c23a"><use href="#flag" x="30" y="92"/></g>
+    <circle cx="-60" cy="-55" r="14" fill="#2f6b2a"/><circle cx="-48" cy="-62" r="11" fill="#3b7f33"/>
+    <circle cx="70" cy="60" r="13" fill="#2f6b2a"/><circle cx="82" cy="54" r="10" fill="#3b7f33"/>
+    <path d="M-70 40 q20 -12 40 0 q-20 14 -40 0Z" fill="#3a6fc4"/>
+  </g>
+  <!-- titre -->
+  <text x="72" y="140" font-family="Georgia, 'Times New Roman', serif" font-size="66" font-weight="700" fill="#f3e6c4">Beasts &amp; Bumpkins</text>
+  <text x="74" y="200" font-family="Georgia, 'Times New Roman', serif" font-size="44" font-weight="700" fill="#e0a64a" letter-spacing="2">MULTIPLAYER</text>
+  <text x="76" y="250" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" fill="#d6dccb">Skirmish for up to 4 players · versus, coop and teams</text>
+  <text x="76" y="282" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" fill="#d6dccb">LAN &amp; Internet · map editor &amp; symmetric map generator</text>
+  <g transform="translate(76 312)" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600">
+    <rect width="118" height="28" rx="14" fill="#e0a64a"/><text x="59" y="19" text-anchor="middle" fill="#1d2a1a">Release v1.0</text>
+    <rect x="130" width="142" height="28" rx="14" fill="none" stroke="#d6dccb" stroke-opacity=".5"/><text x="201" y="19" text-anchor="middle" fill="#d6dccb">English · Français</text>
+  </g>
+</svg>
